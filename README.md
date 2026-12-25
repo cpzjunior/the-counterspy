@@ -1,7 +1,7 @@
 | 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
 |---|---|---|
 
-# The Counterspy
+# The Counterspy: Infiltrate, Disguise, Discover
 
 Somebody in the building is selling secrets, and the proof is on paper. Walk in through the front
 door, steal every page, vanish when the alarm goes off, and bring the name to your client. A 2D
@@ -117,7 +117,7 @@ types and **mandatory XML documentation** for every public member.
 
 ## Release
 
-`scripts/publish.ps1` runs the tests and builds a self-contained zip per system in
+`scripts/publish.ps1` runs the tests and builds a self-contained package per system in
 `artifacts/release/<version>/` ([details](docs/03-how-to/README.md#publish-a-release)).
 
 ## Contributing and license

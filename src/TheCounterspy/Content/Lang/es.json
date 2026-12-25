@@ -25,6 +25,7 @@
   "capture.videoSaved": "Vídeo guardado",
   "capture.ffmpegMissing": "La grabación necesita ffmpeg instalado",
   "capture.failed": "La captura falló",
+  "saves.temporary": "Las partidas están en una carpeta temporal y pueden perderse",
   "pause.title": "Pausa",
   "pause.resume": "Continuar",
   "pause.restart": "Reiniciar",

@@ -34,9 +34,9 @@ The game implements the concept "The Counterspy: Infiltrate, Disguise, Discover"
 * Debug builds enable F9 (complete) and F10 (get captured) during a mission.
 * F2 saves a PNG screenshot and F3 starts and stops an MP4 recording (needs ffmpeg on the PATH), in Debug and Release builds; see `docs/03-how-to`. Captures are 1280x720 and silent.
 * Media: `docs/media/images/*.png`, 1280x720, English UI, Release build, missions played by the simulation bot. Videos (1280x720, silent, English UI, Debug build, played by a person): `docs/media/videos/video-20261225-003000.mp4` (startup, completed with three stars), `docs/media/videos/video-20261225-003119.mp4` (agency, witness and capture), `docs/media/videos/video-20261225-003214.mp4` (bank, lockdown and capture).
-* Saves: `settings.json` and `campaign.json` in the user's application data folder (`TheCounterspy`), loaded with `JsonFileStore<T>` and sanitized on load.
+* Saves: `settings.json` and `campaign.json` in the folder chosen by `SaveFolder.Find` (application data, else home, else temporary with an on-screen warning), loaded with `JsonFileStore<T>` and sanitized on load.
 * Code, comments and XML documentation are written in English. Human documentation exists in en and pt-BR, following the `README.{locale}.md` naming pattern, plus `README.ai.md` files for agents.
-* Releases: `scripts/publish.ps1` (PowerShell 7) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes self-contained Release zips per runtime to `artifacts/release/<version>/`.
+* Releases: `scripts/publish.ps1` (PowerShell 7.4+) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes one self-contained package per runtime (Windows `.zip`, Linux and macOS `.tar.gz`, each x64 and ARM64) to `artifacts/release/<version>/`.
 * License: MIT (`LICENSE`). Contribution rules for agents: `CONTRIBUTING.ai.md`; for humans: `CONTRIBUTING.md` and its locale.
 
 ## Content Index

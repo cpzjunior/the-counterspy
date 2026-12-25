@@ -1,7 +1,7 @@
 | 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
 |---|---|---|
 
-# The Counterspy
+# The Counterspy: Infiltrate, Disguise, Discover
 
 Alguém no prédio está vendendo segredos, e a prova está no papel. Entre pela porta da frente, pegue
 cada página, suma quando o alarme tocar e leve o nome ao contratante. Um jogo 2D de furtividade
@@ -119,7 +119,7 @@ anuláveis e **documentação XML obrigatória** em todo membro público.
 
 ## Publicação
 
-`scripts/publish.ps1` roda os testes e gera um zip autocontido por sistema em
+`scripts/publish.ps1` roda os testes e gera um pacote autocontido por sistema em
 `artifacts/release/<versão>/` ([detalhes](docs/03-how-to/README.pt-BR.md#publicar-uma-versão)).
 
 ## Contribuição e licença
