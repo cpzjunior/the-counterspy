@@ -9,7 +9,7 @@ namespace TheCounterspy.Scenes;
 
 /// <summary>
 /// The bar above the building: the objective, the disguise, the suspicion and why it rises,
-/// the clues and the time. Everything the player needs at a glance, and nothing else.
+/// the papers and the time. Everything the player needs at a glance, and nothing else.
 /// </summary>
 public static class MissionHud
 {
@@ -28,9 +28,15 @@ public static class MissionHud
     /// <summary>Width of the suspicion meter, and the most its texts may take.</summary>
     internal const float MeterWidth = 290f;
 
+    /// <summary>Text size of the noise reminder.</summary>
+    internal const float NoiseScale = 0.42f;
+
+    /// <summary>Widest the noise reminder may be.</summary>
+    internal const float NoiseWidth = 175f;
+
     private const float OutfitLeft = 440f;
     private const float MeterLeft = 640f;
-    private const float CluesLeft = 958f;
+    private const float PapersLeft = 958f;
 
     /// <summary>Draws the bar.</summary>
     /// <param name="renderer">Where to draw.</param>
@@ -38,7 +44,8 @@ public static class MissionHud
     /// <param name="mission">The mission.</param>
     /// <param name="contract">What is being played.</param>
     /// <param name="time">Seconds, for blinking.</param>
-    public static void Draw(Renderer renderer, Localizer text, Mission mission, ContractId contract, float time)
+    /// <param name="noiseKey">Name of the button that makes a noise.</param>
+    public static void Draw(Renderer renderer, Localizer text, Mission mission, ContractId contract, float time, string noiseKey)
     {
         var theme = renderer.Theme;
         var font = renderer.UiFont;
@@ -46,13 +53,16 @@ public static class MissionHud
         renderer.FillRect(0f, BuildingLayout.HudHeight - 3f, renderer.Width, 3f, theme.Line);
 
         renderer.DrawText(font, text.Get($"contract.{contract}"), new Vector2(18f, 10f), theme.TextDim, TextAlign.Left, SmallScale);
-        var urgent = mission.Phase is MissionPhase.Pursuit or MissionPhase.Leaving;
+        var urgent = mission.Phase == MissionPhase.Leaving;
         var objectiveColor = !urgent ? theme.Text : time * 3f % 2f < 1.2f ? theme.Good : theme.Text;
         renderer.DrawText(font, Objective(text, mission), new Vector2(18f, 38f), objectiveColor, TextAlign.Left, ObjectiveScale);
 
         DrawOutfit(renderer, text, mission, time);
         DrawSuspicion(renderer, text, mission, time);
-        DrawClues(renderer, mission);
+        DrawPapers(renderer, mission);
+
+        // Dim while the agent waits to make another noise.
+        renderer.DrawText(font, text.Format("hud.noise", noiseKey), new Vector2(PapersLeft + 2f, 48f), mission.NoiseCooldownLeft > 0f ? theme.Line : theme.Text, TextAlign.Left, NoiseScale);
 
         // Time: turns red once the par has passed, since the fast star is gone.
         var overPar = mission.ElapsedSeconds > mission.Rules.ParSeconds;
@@ -63,12 +73,13 @@ public static class MissionHud
     /// <summary>What the player should be doing now.</summary>
     /// <param name="text">Translations.</param>
     /// <param name="mission">The mission.</param>
-    internal static string Objective(Localizer text, Mission mission) => mission.Phase switch
+    internal static string Objective(Localizer text, Mission mission) => mission switch
     {
-        MissionPhase.Pursuit => text.Get("objective.pursuit"),
-        MissionPhase.Leaving or MissionPhase.Over => text.Get("objective.leave"),
-        _ when !mission.Dossier.HasAllClues => text.Format("objective.clues", mission.Dossier.Found.Count, mission.Dossier.TotalClues),
-        _ => text.Get("objective.accuse"),
+        { Phase: MissionPhase.Stealing } => text.Format("objective.papers", mission.PapersTaken, mission.Rules.Papers),
+        { IsAlarm: true } => text.Get("objective.vanish"),
+        { Hunter: not null } => text.Get("objective.hunted"),
+        { IsExitWatched: true } => text.Get("objective.watched"),
+        _ => text.Get("objective.leave"),
     };
 
     private static void DrawOutfit(Renderer renderer, Localizer text, Mission mission, float time)
@@ -111,27 +122,17 @@ public static class MissionHud
         renderer.FillRect(MeterLeft + MeterWidth * SuspicionRules.InvestigateLevel / SuspicionRules.AlarmLevel, 40f, 2f, 22f, theme.Text);
     }
 
-    private static void DrawClues(Renderer renderer, Mission mission)
+    /// <summary>One sheet per paper; the stolen ones are lit.</summary>
+    private static void DrawPapers(Renderer renderer, Mission mission)
     {
         var theme = renderer.Theme;
-        for (var i = 0; i < mission.Dossier.TotalClues; i++)
+        for (var i = 0; i < mission.Rules.Papers; i++)
         {
-            var center = new Vector2(CluesLeft + 12f + i * 27f, 25f);
-            var color = i < mission.Dossier.Found.Count ? theme.Accent : theme.Line;
-            renderer.DrawRing(center, 7f, 3f, color);
-            renderer.DrawLine(center + new Vector2(5f, 5f), center + new Vector2(11f, 11f), 3.5f, color);
-        }
-
-        // One mark per accusation left, so guessing has a visible price.
-        for (var i = 0; i < mission.Rules.MaxWrongAccusations; i++)
-        {
-            var center = new Vector2(CluesLeft + 12f + i * 27f, 55f);
-            var spent = i >= mission.MistakesLeft;
-            renderer.FillCircle(center, 7f, spent ? theme.Line * 0.5f : theme.Good);
-            if (spent)
+            var x = PapersLeft + 4f + i * 27f;
+            renderer.FillRect(x, 12f, 18f, 24f, i < mission.PapersTaken ? theme.Accent : theme.Line);
+            for (var line = 0; line < 3; line++)
             {
-                renderer.DrawLine(center + new Vector2(-6f, -6f), center + new Vector2(6f, 6f), 3f, theme.Bad);
-                renderer.DrawLine(center + new Vector2(6f, -6f), center + new Vector2(-6f, 6f), 3f, theme.Bad);
+                renderer.FillRect(x + 3f, 17f + line * 6f, line == 2 ? 7f : 12f, 2f, theme.Panel);
             }
         }
     }

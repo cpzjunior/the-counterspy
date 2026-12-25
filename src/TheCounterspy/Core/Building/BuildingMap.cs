@@ -24,7 +24,7 @@ public enum Zone
 /// <summary>What can be done at a <see cref="Spot"/>.</summary>
 public enum SpotKind
 {
-    /// <summary>A desk or cabinet to search; it may hold a clue.</summary>
+    /// <summary>A desk or cabinet to search; it may hold a paper.</summary>
     Desk,
 
     /// <summary>A locker to hide in.</summary>
@@ -32,6 +32,12 @@ public enum SpotKind
 
     /// <summary>A clothes rack with a disguise.</summary>
     Rack,
+
+    /// <summary>The light switch of a room.</summary>
+    Switch,
+
+    /// <summary>A safe: slow and noisy to open, but it always holds a paper.</summary>
+    Safe,
 }
 
 /// <summary>A point of the building: a floor (0 is the ground floor) and a horizontal position.</summary>
@@ -43,7 +49,8 @@ public readonly record struct Place(int Floor, float X);
 /// <param name="Kind">What it is.</param>
 /// <param name="Place">Where it stands.</param>
 /// <param name="Outfit">The disguise it holds; only meaningful for racks.</param>
-public sealed record Spot(SpotKind Kind, Place Place, Outfit Outfit = Outfit.Visitor);
+/// <param name="AlwaysHasPaper">True if a paper is always here instead of being drawn.</param>
+public sealed record Spot(SpotKind Kind, Place Place, Outfit Outfit = Outfit.Visitor, bool AlwaysHasPaper = false);
 
 /// <summary>One floor of a building, written as two strings of <see cref="BuildingMap.Columns"/> characters.</summary>
 /// <param name="Layout">What stands in each cell (legend in <see cref="BuildingMap.Parse"/>).</param>
@@ -111,9 +118,9 @@ public sealed class BuildingMap
     /// </summary>
     /// <remarks>
     /// Legend: <c>#</c> wall, <c>.</c> floor, <c>D</c> door, <c>S</c> stairs, <c>L</c> elevator,
-    /// <c>k</c> desk, <c>C</c> locker, <c>E</c> exit, <c>V</c> camera, <c>g</c> guard,
+    /// <c>k</c> desk, <c>K</c> desk that always holds a paper, <c>X</c> safe, <c>C</c> locker, <c>E</c> exit, <c>V</c> camera, <c>g</c> guard,
     /// <c>e</c> employee, and the racks <c>j</c> (cleaner), <c>o</c> (office), <c>t</c>
-    /// (technician) and <c>s</c> (guard uniform).
+    /// (technician) and <c>s</c> (guard uniform). <c>i</c> is a light switch.
     /// </remarks>
     /// <param name="plans">The floors, top first.</param>
     public static BuildingMap Parse(IReadOnlyList<FloorPlan> plans)
@@ -141,11 +148,14 @@ public sealed class BuildingMap
                     case 'S': map.Stairs.Add(place); break;
                     case 'L': map.ElevatorStops.Add(place); break;
                     case 'k': map.Spots.Add(new Spot(SpotKind.Desk, place)); break;
+                    case 'K': map.Spots.Add(new Spot(SpotKind.Desk, place, AlwaysHasPaper: true)); break;
+                    case 'X': map.Spots.Add(new Spot(SpotKind.Safe, place, AlwaysHasPaper: true)); break;
                     case 'C': map.Spots.Add(new Spot(SpotKind.Locker, place)); break;
                     case 'j': map.Spots.Add(new Spot(SpotKind.Rack, place, Outfit.Cleaner)); break;
                     case 'o': map.Spots.Add(new Spot(SpotKind.Rack, place, Outfit.Office)); break;
                     case 't': map.Spots.Add(new Spot(SpotKind.Rack, place, Outfit.Technician)); break;
                     case 's': map.Spots.Add(new Spot(SpotKind.Rack, place, Outfit.Guard)); break;
+                    case 'i': map.Spots.Add(new Spot(SpotKind.Switch, place)); break;
                     case 'V': map.Cameras.Add(place); break;
                     case 'g': map.GuardStarts.Add(place); break;
                     case 'e': map.StaffStarts.Add(place); break;
@@ -209,6 +219,29 @@ public sealed class BuildingMap
         }
 
         return (left * CellSize + BodyRadius, (right + 1) * CellSize - BodyRadius);
+    }
+
+    /// <summary>The room around a place: the stretch between the nearest walls or doors, open or not.</summary>
+    /// <param name="place">Any walkable place.</param>
+    /// <returns>Left and right edges of the room.</returns>
+    public (float Left, float Right) RoomAt(Place place)
+    {
+        var (left, right) = SpanAt(place);
+        left -= BodyRadius;
+        right += BodyRadius;
+        foreach (var door in Doors.Where(door => door.Floor == place.Floor))
+        {
+            if (door.X <= place.X)
+            {
+                left = MathF.Max(left, door.X);
+            }
+            else
+            {
+                right = MathF.Min(right, door.X);
+            }
+        }
+
+        return (left, right);
     }
 
     /// <summary>Moves along a floor, stopping at walls.</summary>
@@ -277,6 +310,9 @@ public sealed class BuildingMap
 
         return end;
     }
+
+    /// <summary>Everything that can hold a paper: desks and safes.</summary>
+    public IEnumerable<Spot> PaperSpots => Spots.Where(spot => spot.Kind is SpotKind.Desk or SpotKind.Safe);
 
     /// <summary>Spots of a kind.</summary>
     /// <param name="kind">Which kind.</param>

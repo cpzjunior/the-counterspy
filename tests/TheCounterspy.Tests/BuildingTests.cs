@@ -3,6 +3,7 @@ using System.Linq;
 using TheCounterspy.Core.Building;
 using TheCounterspy.Core.Contracts;
 using TheCounterspy.Core.People;
+using TheCounterspy.Settings;
 using Xunit;
 
 namespace TheCounterspy.Tests;
@@ -44,6 +45,15 @@ public class BuildingTests
     }
 
     [Fact]
+    public void A_room_ends_at_the_nearest_wall_or_door()
+    {
+        var map = TestBuildings.Floor("#E...D......D............e...k.#");
+
+        Assert.Equal((map.Doors[0].X, map.Doors[1].X), map.RoomAt(new Place(0, BuildingMap.CenterOf(8))));
+        Assert.Equal(40f, map.RoomAt(map.Exit).Left);
+    }
+
+    [Fact]
     public void Navigator_changes_floors_through_the_right_stairs()
     {
         // The upper floor is split by a wall: only the stairs on the right lead to its right half.
@@ -55,6 +65,18 @@ public class BuildingTests
         var step = navigator.NextStep(map.Exit, new Place(1, BuildingMap.CenterOf(29)));
 
         Assert.Equal(new RouteStep(BuildingMap.CenterOf(26), 1, step!.Value.Distance), step);
+    }
+
+    [Fact]
+    public void Only_the_routes_of_the_spy_use_elevators()
+    {
+        var map = TestBuildings.Floors(
+            "#....L.......................k.#",
+            "#E...L.......................e.#");
+        var upstairs = new Place(1, 600f);
+
+        Assert.Null(new Navigator(map).NextStep(map.Exit, upstairs));
+        Assert.NotNull(new Navigator(map, withElevators: true).NextStep(map.Exit, upstairs));
     }
 
     [Fact]
@@ -126,14 +148,16 @@ public class ContractTests
 
     [Theory]
     [MemberData(nameof(Ids))]
-    public void There_is_room_for_the_people_and_the_clues(ContractId id)
+    public void There_is_room_for_the_people_and_the_papers(ContractId id)
     {
         var contract = ContractCatalog.Get(id);
         var map = contract.CreateMap();
 
         Assert.True(map.GuardStarts.Count >= contract.Rules.Guards);
-        // One desk more than the contract needs, because the quick mission can add a planted clue.
-        Assert.True(map.SpotsOf(SpotKind.Desk).Count() >= contract.Rules.TrueClues + 1);
+        // The quick mission can ask for more papers than the contract.
+        Assert.True(map.PaperSpots.Count() >= Math.Max(contract.Rules.Papers, QuickMissionSettings.MaxPapers));
+        Assert.True(map.PaperSpots.Count(spot => spot.AlwaysHasPaper) <= QuickMissionSettings.MinPapers);
+        Assert.True(contract.Rules.Staff <= StaffRoster.MaxStaff);
         Assert.Contains(map.Spots, spot => spot.Kind == SpotKind.Locker);
     }
 

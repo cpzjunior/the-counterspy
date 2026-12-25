@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using TheCounterspy.Core.Contracts;
-using TheCounterspy.Core.Investigation;
 using TheCounterspy.Rendering;
 using TheCounterspy.Settings;
 using TheCounterspy.UI;
@@ -39,13 +38,12 @@ public sealed class QuickMissionScene : Scene
         {
             new ChoiceItem<ContractId>(() => Text.Get("quick.contract"), unlocked, () => quick.Contract, value => Change(() => quick.Contract = value), contract => Text.Get($"contract.{contract}")),
             new ChoiceItem<GuardLevel>(() => Text.Get("quick.guards"), Enum.GetValues<GuardLevel>(), () => quick.Guards, value => Change(() => quick.Guards = value), level => Text.Get($"guards.{level}")),
-            new SliderItem(() => Text.Get("quick.suspects"), () => quick.Suspects, value => Change(() => quick.Suspects = value), 1, CaseFile.MinSuspects, CaseFile.MaxSuspects, value => value.ToString(Text.Culture)),
-            new ChoiceItem<bool>(() => Text.Get("quick.planted"), OnOff, () => quick.PlantedClue, value => Change(() => quick.PlantedClue = value), on => Text.Get(on ? "options.on" : "options.off")),
+            new SliderItem(() => Text.Get("quick.papers"), () => quick.Papers, value => Change(() => quick.Papers = value), 1, QuickMissionSettings.MinPapers, QuickMissionSettings.MaxPapers, value => value.ToString(Text.Culture)),
             new ChoiceItem<bool>(() => Text.Get("quick.dark"), OnOff, () => quick.IsDark, value => Change(() => quick.IsDark = value), on => Text.Get(on ? "options.on" : "options.off")),
             new ButtonItem(() => Text.Get("quick.start"), Start),
             new ButtonItem(() => Text.Get("quick.back"), GoBack),
         };
-        _helpKeys = new[] { "quick.contract.help", "quick.guards.help", "quick.suspects.help", "quick.planted.help", "quick.dark.help", "quick.start.help", "quick.back.help" };
+        _helpKeys = new[] { "quick.contract.help", "quick.guards.help", "quick.papers.help", "quick.dark.help", "quick.start.help", "quick.back.help" };
 
         _menu = new Menu { Top = 130f, Width = 960f, RowHeight = 54f, TextScale = 0.85f, OnBack = GoBack };
         foreach (var row in _rows)

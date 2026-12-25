@@ -99,7 +99,7 @@ public sealed class BriefingScene : Scene
 
         var help = Text.Get($"contract.{_contract}.help");
         var rules = ContractCatalog.Get(_contract).Rules;
-        var goal = Text.Format("briefing.goal", rules.Suspects, rules.TrueClues + rules.PlantedClues, ScreenDrawing.Clock(rules.ParSeconds));
+        var goal = Text.Format("briefing.goal", rules.Papers, ScreenDrawing.Clock(rules.ParSeconds));
 
         // Languages need different numbers of lines, so the goal follows the help and the panel
         // is as tall as both.

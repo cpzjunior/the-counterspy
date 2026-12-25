@@ -10,7 +10,7 @@ sustenta tudo: **`Core/` não sabe que o MonoGame existe**, e as dependências s
 Scenes  UI  Rendering  Input  Audio  Localization  Settings
    \      \      |        |      |         |          /
                           Core
-        (prédio, pessoas, investigação, missão)
+        (prédio, pessoas, missão, contratos)
 ```
 
 Por causa dessa regra, uma missão inteira roda sem janela. Os testes montam um corredor com um
@@ -21,13 +21,12 @@ guarda, e a simulação de equilíbrio joga milhares de missões em segundos.
 | Pasta | Conteúdo |
 |---|---|
 | `Core/Building/` | `BuildingMap` (lido de texto), `Navigator` (rotas), `Elevator`, `SecurityCamera` |
-| `Core/People/` | `Walker` (um corpo que anda e usa escadas), `Guard`, `Employee`, traços e roupas |
-| `Core/Investigation/` | `CaseFile` (a verdade), `Clue`, `Dossier` (o que o jogador sabe) |
+| `Core/People/` | `Walker` (um corpo que anda e usa escadas), `Guard`, `Employee`, `SpyHunter`, roupas e aparências |
 | `Core/` | `Mission` (uma missão, do início ao fim), `Agent`, `MissionRules`, `MissionResult`, `SuspicionRules` |
 | `Core/Contracts/` | `ContractCatalog` (os seis contratos), `CampaignProgress` |
 | `Core/Controllers/`, `Core/Simulation/` | `IAgentController`, `AgentBot`, `BalanceSimulator` |
 | `Core/Events/` | O barramento de eventos e os eventos de uma missão |
-| `Scenes/` | Uma classe por tela, mais a barra de status e o painel do dossiê |
+| `Scenes/` | Uma classe por tela, mais a barra de status |
 | `Rendering/` | Tela virtual, prédio e pessoas desenhados com formas, paletas, captura de quadros |
 | `Input/`, `UI/`, `Audio/`, `Localization/`, `Settings/` | Dispositivos, menus, som sintetizado, traduções, saves |
 | `CounterspyGame.cs` | A raiz de composição: cria cada serviço uma vez e liga todos |
@@ -45,14 +44,16 @@ perceba.
 
 ## Padrões, e por que estão aqui
 
-- **Composição em vez de herança:** `Agent`, `Guard` e `Employee` *possuem* um `Walker`. Uma
-  classe base comum misturaria três jeitos de decidir que não têm relação.
+- **Composição em vez de herança:** `Agent`, `Guard` e `Employee` *possuem* um `Walker`.
+  Quando um funcionário se revela o espião, `SpyHunter` simplesmente assume o mesmo corpo: com uma
+  classe base, a pessoa teria que mudar de tipo no meio do jogo.
 - **Comando e estratégia:** o jogador e o bot implementam `IAgentController` e devolvem um
   `AgentCommand` ("andar para a esquerda, correndo"). A missão impõe os mesmos limites aos dois.
-- **Barramento de eventos:** `Mission` publica `ClueFound` ou `AlarmRaised` sem saber que um som
+- **Barramento de eventos:** `Mission` publica `PaperTaken` ou `AlarmRaised` sem saber que um som
   toca e uma faixa aparece. As cenas assinam em `Enter` e cancelam em `Exit`.
-- **Duas visões da verdade:** `CaseFile` sabe quem é o espião; `Dossier` só sabe o que foi
-  encontrado. A tela desenha o dossiê, então um bug de desenho não revela a solução.
+- **Uma pergunta, um lugar:** `Mission.SightEndOf` responde "até onde este guarda enxerga?" para as
+  regras *e* para o desenho do cone de luz. Se fossem calculados à parte, cedo ou tarde o jogador
+  seria pego por um guarda invisível.
 - **Regras como dados:** um contrato é um registro `MissionRules` alterado com `with`, mais um
   mapa escrito em texto. Um prédio novo é uma entrada nova, não um `if` novo.
 - **Máquinas de estados:** `SceneManager` para telas, `MissionPhase` para a missão, `GuardState`

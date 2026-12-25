@@ -98,7 +98,10 @@ Um contrato é um dado em `Core/Contracts/ContractCatalog.cs`:
 | `D` | Porta | Abre para quem chega perto; bloqueia a visão enquanto fechada |
 | `S` | Escada | Ligada ao `S` da mesma coluna um andar acima ou abaixo |
 | `L` | Elevador | Mesma coluna em andares vizinhos, sem buracos |
-| `k` | Mesa | Pode guardar uma pista; tenha ao menos uma a mais que as pistas verdadeiras |
+| `k` | Mesa | Pode guardar um papel; `k`, `K` e `X` juntos devem ser ao menos quatro |
+| `K` | Mesa com papel | Sempre guarda um papel |
+| `X` | Cofre | Sempre guarda um papel; lento e barulhento |
+| `i` | Interruptor | A luz da sala, entre as portas e paredes mais próximas |
 | `C` | Armário | Um lugar para se esconder |
 | `j` `o` `t` `s` | Araras | Faxineiro, roupa social, jaleco, uniforme de guarda |
 | `V` | Câmera | Pende do teto e varre 130 px para cada lado |
@@ -108,21 +111,21 @@ Um contrato é um dado em `Core/Contracts/ContractCatalog.cs`:
 Zonas: `P` pública, `O` escritórios, `T` técnica, `S` segurança.
 
 ```text
-layout  #..k.e..D..S...C.D..e..k.D.k.e.#    último andar
+layout  #..k.e.iD..S...C.Di.e..k.Dik.e.#    último andar
 zones   OOOOOOOOOPPPPPPPPPOOOOOOOOOOOOOO
-layout  #.o..e.D...S..k..g.D..e.S..C.k.#
+layout  #.o..eiD...S..k..g.Di.e.S..C.k.#
 zones   OOOOOOOOPPPPPPPPPPPPOOOOOOOOOOOO
-layout  #E....g....S.C..D....j..S...e..#    térreo
+layout  #E....g..i.S.C..Di...j..S...e..#    térreo
 zones   PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
 ```
 
-*A agência.* `ContractTests` confere todos os mapas: tudo alcançável a pé, mesas e guardas
+*A agência.* `ContractTests` confere todos os mapas: tudo alcançável a pé, papéis e guardas
 suficientes, nenhum buraco nos poços de elevador, nenhuma escada para lugar nenhum. Um erro de
 digitação vira um teste quebrado, não uma fase estranha.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/mission-agency.png" alt="O mesmo mapa no jogo"><br><sub>O mesmo mapa no jogo</sub></td>
+<td align="center"><img src="../media/images/mission-agency.png" alt="O mesmo mapa no jogo, durante o cerco"><br><sub>O mesmo mapa no jogo, durante o cerco</sub></td>
 </tr>
 </table>
 
@@ -133,13 +136,6 @@ digitação vira um teste quebrado, não uma fase estranha.
 2. Dê à arara dele um caractere em `BuildingMap.Parse`.
 3. Dê a ele uma aparência em `PeopleArt.Agent` e adicione `outfit.{Outfit}` e
    `outfit.{Outfit}.help`.
-
-## Adicionar um traço
-
-Todo tipo de traço tem o mesmo número de valores (`TraitCatalog.ValuesPerKind`), e `Trait` lista
-os valores tipo por tipo. Para trocar um valor, mude o enum, o desenho em `PeopleArt` e os dois
-textos (`trait.{Trait}` e `clue.{Trait}`). Para ter um quinto valor, adicione um a **cada**
-tipo e mude a constante. Um teste confere se nomes e tipos combinam.
 
 ## Adicionar um tipo de guarda
 
@@ -162,12 +158,13 @@ O jeito mais rápido de rodar é um teste, ou um pequeno projeto de console que 
 projeto do jogo. Os ajustes, do mais suave ao mais forte:
 
 - `SuspicionFactor` nas regras do contrato;
+- `HeadStartSeconds`, o tempo para sumir depois do último papel;
 - o número de guardas e o `GuardKind` deles;
 - o mapa: mais portas e armários facilitam, um corredor longo e aberto dificulta;
 - `GuardCatalog` e `SuspicionRules` (afetam todos os contratos).
 
 Os números atuais estão no
-[capítulo 4](../04-investigation-and-contracts/README.pt-BR.md#equilíbrio-por-simulação).
+[capítulo 4](../04-contracts-and-balance/README.pt-BR.md#equilíbrio-por-simulação).
 
 ## Adicionar um efeito sonoro
 
@@ -239,4 +236,4 @@ Os sistemas padrão são `win-x64` e `linux-x64`; escolha outros com
 (F9/F10). Zips feitos no Windows perdem a permissão de execução do Unix, então quem joga no
 Linux roda `chmod +x TheCounterspy` uma vez.
 
-Anterior: [2. Furtividade e navegação](../02-stealth-and-navigation/README.pt-BR.md) · Próximo: [4. Investigação e contratos](../04-investigation-and-contracts/README.pt-BR.md)
+Anterior: [2. Furtividade e navegação](../02-stealth-and-navigation/README.pt-BR.md) · Próximo: [4. Contratos e equilíbrio](../04-contracts-and-balance/README.pt-BR.md)

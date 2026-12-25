@@ -81,15 +81,15 @@ public sealed class ResultScene : Scene
 
         renderer.DrawText(renderer.TitleFont, Text.Get($"end.{_result.Cause}"), new Vector2(640f, 30f), _result.IsCompleted ? theme.Good : theme.Bad, TextAlign.Center, 0.75f);
         var reason = _result.IsCompleted ? $"epilogue.{_setup.Contract}" : $"end.{_result.Cause}.help";
-        renderer.DrawWrapped(font, Text.Get(reason), 640f, 112f, 1060f, theme.Text, 0.66f);
+        renderer.DrawWrapped(font, Text.Format(reason, _result.SpyName), 640f, 112f, 1060f, theme.Text, 0.66f);
         DrawStars(renderer);
 
         var y = 326f;
         foreach (var line in new[]
         {
             Text.Format("result.time", ScreenDrawing.Clock(_result.Seconds), ScreenDrawing.Clock(_result.ParSeconds)),
-            Text.Format("result.clues", _result.CluesFound, _result.TotalClues),
-            Text.Format("result.alarms", _result.Alarms, _result.WrongAccusations),
+            Text.Format("result.papers", _result.PapersTaken, _result.TotalPapers),
+            Text.Format("result.alarms", _result.Alarms),
         })
         {
             renderer.DrawText(font, line, new Vector2(640f, y), theme.Text, TextAlign.Center, 0.7f);

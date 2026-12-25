@@ -19,13 +19,13 @@ public class BalanceTests
     {
         var report = BalanceSimulator.Measure(ContractCatalog.Get(ContractId.Startup), BotProfile.Weak, Runs);
 
-        Assert.True(report.CompletionRate >= 0.8, $"The weak bot completed only {report.CompletionRate:P0}.");
+        Assert.True(report.CompletionRate >= 0.7, $"The weak bot completed only {report.CompletionRate:P0}.");
     }
 
     [Fact]
     public void Disguises_and_care_pay_off_later()
     {
-        foreach (var id in new[] { ContractId.Bank, ContractId.Laboratory, ContractId.Tower })
+        foreach (var id in new[] { ContractId.Agency, ContractId.Bank, ContractId.Laboratory, ContractId.Tower })
         {
             var contract = ContractCatalog.Get(id);
             var weak = BalanceSimulator.Measure(contract, BotProfile.Weak, Runs);
@@ -40,7 +40,7 @@ public class BalanceTests
     {
         var report = BalanceSimulator.Measure(ContractCatalog.Get(ContractId.Headquarters), BotProfile.Strong, Runs);
 
-        Assert.InRange(report.CompletionRate, 0.3, 0.85);
+        Assert.InRange(report.CompletionRate, 0.2, 0.75);
     }
 
     [Fact]

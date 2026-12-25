@@ -9,7 +9,6 @@ using TheCounterspy.Core.Building;
 using TheCounterspy.Core.Contracts;
 using TheCounterspy.Core.Controllers;
 using TheCounterspy.Core.Events;
-using TheCounterspy.Core.Investigation;
 using TheCounterspy.Core.People;
 using TheCounterspy.Input;
 using TheCounterspy.Rendering;
@@ -36,6 +35,7 @@ public sealed class MissionScene : Scene
 
     private const float EndDelaySeconds = 1.8f;
     private const float BannerSeconds = 2.6f;
+    private const float SirenSeconds = 1.7f;
     private const float BarkSeconds = 1.8f;
     private const float Darkness = 0.88f;
     private const float AgentGlow = 125f;
@@ -59,10 +59,10 @@ public sealed class MissionScene : Scene
     private readonly List<LightSpot> _lights = new();
 
     private bool _paused;
-    private bool _dossierOpen;
     private float _time;
     private float _endTimer;
     private float _tensionTimer;
+    private float _sirenTimer;
     private string _banner = string.Empty;
     private Color _bannerColor;
     private float _bannerTimer;
@@ -97,12 +97,37 @@ public sealed class MissionScene : Scene
         _effects.MotionEnabled = Services.Settings.VisualEffects;
         var theme = Services.Renderer.Theme;
 
-        Listen<ClueFound>(clue =>
+        Listen<PaperTaken>(paper =>
         {
-            Services.Audio.Play(SoundCue.ClueFound);
-            _effects.Burst(Above(clue.Place), theme.Accent, 16, 130f);
-            ShowBanner(Text.Get($"clue.{clue.Trait}"), theme.Accent);
+            Services.Audio.Play(SoundCue.PaperTaken, pitch: 0.2f * paper.Taken);
+            _effects.Burst(Above(paper.Place), Color.White, 18, 140f);
+            if (paper.Taken < paper.Total)
+            {
+                ShowBanner(Text.Get($"mission.paper.{Math.Min(paper.Taken, 2)}"), theme.Accent);
+            }
         });
+        Listen<LockdownStarted>(_ =>
+        {
+            _effects.Shake(12f);
+            _sirenTimer = 0f;
+            ShowBanner(Text.Get("mission.lockdown"), theme.Bad);
+        });
+        Listen<WitnessCalled>(witness =>
+        {
+            Services.Audio.Play(SoundCue.Odd, pitch: 0.4f);
+            ShowBanner(Text.Format("mission.witness", _mission.Staff[witness.Index].Name), theme.Bad);
+        });
+        Listen<NoiseMade>(noise =>
+        {
+            Services.Audio.Play(noise.IsSafe ? SoundCue.SafeClick : SoundCue.Knock);
+            _effects.Burst(Above(noise.Place), theme.Accent, noise.IsSafe ? 6 : 14, noise.IsSafe ? 120f : 220f);
+        });
+        Listen<SpyRevealed>(spy =>
+        {
+            Services.Audio.Play(SoundCue.SpyRevealed);
+            ShowBanner(Text.Format("mission.spy", _mission.Staff[spy.Index].Name), theme.Bad);
+        });
+        Listen<LightChanged>(_ => Services.Audio.Play(SoundCue.LightSwitch));
         Listen<SearchedNothing>(search =>
         {
             Services.Audio.Play(SoundCue.SearchEmpty);
@@ -115,11 +140,6 @@ public sealed class MissionScene : Scene
             ShowBanner(Text.Get($"outfit.{change.Outfit}.help"), theme.Good);
         });
         Listen<HidingChanged>(_ => Services.Audio.Play(SoundCue.Hide));
-        Listen<SuspectObserved>(observed =>
-        {
-            Services.Audio.Play(SoundCue.Observed);
-            _effects.Float(Above(_mission.Staff[observed.Index].Body.Place), _mission.Staff[observed.Index].Name, theme.Good);
-        });
         Listen<SuspicionStarted>(_ =>
         {
             Services.Audio.Play(SoundCue.Odd);
@@ -136,23 +156,6 @@ public sealed class MissionScene : Scene
         {
             Services.Audio.Play(SoundCue.AlarmEnd);
             Bark("lost");
-        });
-        Listen<AccusedInnocent>(accused =>
-        {
-            Services.Audio.Play(SoundCue.Wrong);
-            ShowBanner(Text.Format("mission.innocent", _mission.Staff[accused.Index].Name), theme.Bad);
-        });
-        Listen<SpyFled>(spy =>
-        {
-            Services.Audio.Play(SoundCue.SpyFlees);
-            _effects.Burst(Above(_mission.Staff[spy.Index].Body.Place), new Color(210, 210, 220), 40, 120f);
-            ShowBanner(Text.Format("mission.spyFlees", _mission.Staff[spy.Index].Name), theme.Bad);
-        });
-        Listen<SpyExposed>(spy =>
-        {
-            Services.Audio.Play(SoundCue.SpyExposed);
-            _effects.Burst(Above(_mission.Staff[spy.Index].Body.Place), theme.Good, 30, 170f);
-            ShowBanner(Text.Format("mission.exposed", _mission.Staff[spy.Index].Name), theme.Good);
         });
         Listen<ElevatorArrived>(_ => Services.Audio.Play(SoundCue.Elevator));
         Listen<MissionEnded>(ended =>
@@ -187,30 +190,11 @@ public sealed class MissionScene : Scene
         }
 
         _time += dt;
-        if (_dossierOpen)
-        {
-            // Reading the dossier stops the clock: deduction should not be a race.
-            if (Input.Dossier || Input.Back)
-            {
-                _dossierOpen = false;
-                Services.Audio.Play(SoundCue.MenuBack);
-            }
-
-            return;
-        }
-
         if (_result is null && Input.Pause)
         {
             _paused = true;
             _pauseMenu.Select(0);
             Services.Audio.Play(SoundCue.MenuBack);
-            return;
-        }
-
-        if (_result is null && Input.Dossier)
-        {
-            _dossierOpen = true;
-            Services.Audio.Play(SoundCue.MenuConfirm);
             return;
         }
 
@@ -251,6 +235,7 @@ public sealed class MissionScene : Scene
 
         renderer.DrawCones(_cameraCones, new Color(130, 36, 40));
         DrawPeople(renderer);
+        BuildingArt.DrawDarkRooms(renderer, _mission, _layout);
         if (_mission.Rules.IsDark)
         {
             DrawDarkness(renderer);
@@ -259,14 +244,10 @@ public sealed class MissionScene : Scene
         DrawMarkers(renderer);
         DrawPrompt(renderer);
         _effects.DrawTexts(renderer);
-        MissionHud.Draw(renderer, Text, _mission, _setup.Contract, _time);
+        DrawLockdown(renderer);
+        MissionHud.Draw(renderer, Text, _mission, _setup.Contract, _time, Input.PrefersGamePad ? "B" : "R");
         DrawMessages(renderer);
         DrawDebugHint(renderer);
-
-        if (_dossierOpen)
-        {
-            DossierPanel.Draw(renderer, Text, _mission, _time, Input.PrefersGamePad ? "Y" : "Tab");
-        }
 
         if (_paused)
         {
@@ -290,7 +271,7 @@ public sealed class MissionScene : Scene
 
         foreach (var camera in _mission.Cameras)
         {
-            BuildingArt.AddCameraCone(_cameraCones, camera, _layout);
+            BuildingArt.AddCameraCone(_cameraCones, _mission, camera, _layout);
         }
     }
 
@@ -311,9 +292,11 @@ public sealed class MissionScene : Scene
                 PeopleArt.DrawHabit(renderer, feet + new Vector2(person.Body.Facing * 22f, -56f), person.Traits.Habit, _time, 0.85f);
             }
 
-            if (person.IsArrested)
+            if (person.IsHunting)
             {
-                renderer.FillRect(feet.X - 9f, feet.Y - 30f, 18f, 5f, new Color(220, 224, 232));
+                // Red eyes and a red aura: no more pretending.
+                renderer.DrawRing(feet + new Vector2(0f, -32f), 36f + MathF.Sin(_time * 8f) * 2f, 3f, new Color(255, 40, 50) * 0.8f);
+                renderer.FillCircle(feet + new Vector2(person.Body.Facing * 5f, -53f), 2.6f, new Color(255, 40, 50));
             }
         }
 
@@ -351,43 +334,19 @@ public sealed class MissionScene : Scene
             _lights.Add(new LightSpot(Feet(guard.Body) + new Vector2(0f, -30f), 50f));
         }
 
-        if (_mission.Phase == MissionPhase.Pursuit && !_mission.Staff[_mission.Case.SpyIndex].Body.IsOnStairs)
+        if (_mission.Hunter is { Body.IsOnStairs: false } hunter)
         {
-            // The spy grabs a lamp to run; otherwise the pursuit would be blind luck.
-            _lights.Add(new LightSpot(Feet(_mission.Staff[_mission.Case.SpyIndex].Body) + new Vector2(0f, -30f), 80f));
+            // The spy carries a lamp; otherwise the hunt would be blind luck.
+            _lights.Add(new LightSpot(Feet(hunter.Body) + new Vector2(0f, -30f), 85f));
         }
 
         renderer.DrawDarkness(BuildingLayout.Bounds, Darkness, _lights, _guardCones);
     }
 
-    /// <summary>Small signs over heads: who is still a suspect, who is alert, where the agent is.</summary>
+    /// <summary>Small signs over heads: who is alert, who is about to call a guard, where the agent is.</summary>
     private void DrawMarkers(Renderer renderer)
     {
         var theme = renderer.Theme;
-        for (var i = 0; i < _mission.Staff.Count; i++)
-        {
-            var body = _mission.Staff[i].Body;
-            var status = _mission.Dossier.StatusOf(i);
-            if (body.IsOnStairs || status == SuspectStatus.Unknown || _mission.Phase != MissionPhase.Investigating || !IsLit(body.Place))
-            {
-                continue;
-            }
-
-            var head = Feet(body) + new Vector2(0f, -76f);
-            if (status == SuspectStatus.Suspect)
-            {
-                renderer.FillCircle(head, 6f, Color.Black);
-                renderer.FillCircle(head, 4.5f, theme.Accent);
-            }
-            else
-            {
-                renderer.DrawLine(head + new Vector2(-5f, 0f), head + new Vector2(-1f, 4f), 5f, Color.Black);
-                renderer.DrawLine(head + new Vector2(-1f, 4f), head + new Vector2(6f, -5f), 5f, Color.Black);
-                renderer.DrawLine(head + new Vector2(-5f, 0f), head + new Vector2(-1f, 4f), 2.5f, new Color(110, 230, 130));
-                renderer.DrawLine(head + new Vector2(-1f, 4f), head + new Vector2(6f, -5f), 2.5f, new Color(110, 230, 130));
-            }
-        }
-
         foreach (var guard in _mission.Guards.Where(guard => !guard.Body.IsOnStairs && guard.State != GuardState.Patrol))
         {
             var sign = guard.State == GuardState.Chase ? "!" : "?";
@@ -395,6 +354,19 @@ public sealed class MissionScene : Scene
             var at = Feet(guard.Body) + new Vector2(0f, -80f);
             renderer.DrawTextCentered(renderer.UiFont, sign, at + new Vector2(2f, 2f), Color.Black, 1.1f);
             renderer.DrawTextCentered(renderer.UiFont, sign, at, color, 1.1f);
+        }
+
+        for (var i = 0; i < _mission.Staff.Count; i++)
+        {
+            // An employee about to call, or calling, a guard. The warning comes before the call.
+            var body = _mission.Staff[i].Body;
+            var isWatching = _mission.Agent.Action != AgentAction.None && _mission.IsWitness(i);
+            if (!body.IsOnStairs && !_mission.Staff[i].IsHunting && IsLit(body.Place) && (isWatching || _mission.Staff[i].AlarmedLeft > 5f))
+            {
+                var at = Feet(body) + new Vector2(0f, -80f);
+                renderer.DrawTextCentered(renderer.UiFont, "!", at + new Vector2(2f, 2f), Color.Black, 1.1f);
+                renderer.DrawTextCentered(renderer.UiFont, "!", at, new Color(255, 210, 90), 1.1f);
+            }
         }
 
         var agent = AgentScreen();
@@ -418,6 +390,32 @@ public sealed class MissionScene : Scene
         }
     }
 
+    /// <summary>The lockdown: a countdown for the head start, and red light pulsing at the edges.</summary>
+    private void DrawLockdown(Renderer renderer)
+    {
+        if (_mission.Phase != MissionPhase.Leaving || !_mission.IsAlarm || _result is not null)
+        {
+            return;
+        }
+
+        // Steady instead of pulsing when the player turned the visual effects off.
+        var pulse = Services.Settings.VisualEffects ? 0.3f + 0.2f * MathF.Sin(_time * 4f) : 0.3f;
+        var red = new Color(220, 20, 30);
+        for (var i = 0; i < 6; i++)
+        {
+            var strip = red * (pulse * (1f - i / 6f));
+            renderer.FillRect(i * 10f, 80f, 10f, 640f, strip);
+            renderer.FillRect(1270f - i * 10f, 80f, 10f, 640f, strip);
+        }
+
+        if (_mission.HeadStartLeft > 0f)
+        {
+            var number = ((int)MathF.Ceiling(_mission.HeadStartLeft)).ToString(Text.Culture);
+            renderer.DrawTextCentered(renderer.TitleFont, number, new Vector2(643f, 183f), Color.Black, 1.2f);
+            renderer.DrawTextCentered(renderer.TitleFont, number, new Vector2(640f, 180f), new Color(255, 90, 90), 1.2f);
+        }
+    }
+
     /// <summary>What the buttons would do right here.</summary>
     private void DrawPrompt(Renderer renderer)
     {
@@ -426,21 +424,16 @@ public sealed class MissionScene : Scene
             return;
         }
 
-        var (interact, accuse, up, down) = Input.PrefersGamePad ? ("A", "X", "+", "+") : ("E", "F", "W", "S");
+        var (interact, up, down) = Input.PrefersGamePad ? ("A", "+", "+") : ("E", "W", "S");
         var prompts = new List<string>();
         var here = _mission.Agent.Body.Place;
-        if (_mission.SuspectInReach is { } suspect)
-        {
-            prompts.Add(Text.Format("prompt.accuse", accuse, _mission.Staff[suspect].Name));
-        }
-
         if (_mission.Agent.HidingIn is not null)
         {
             prompts.Add(Text.Format("prompt.leave", interact));
         }
         else if (_mission.SpotInReach is { } spot)
         {
-            prompts.Add(Text.Format($"prompt.{spot.Kind}", interact, Text.Get($"outfit.{spot.Outfit}")));
+            prompts.Add(Text.Format(spot.Kind == SpotKind.Switch && _mission.IsDark(spot.Place) ? "prompt.Switch.on" : $"prompt.{spot.Kind}", interact, Text.Get($"outfit.{spot.Outfit}")));
         }
 
         if (_mission.Elevators.Any(car => MathF.Abs(car.X - here.X) <= Mission.ReachDistance && here.Floor >= car.Lowest && here.Floor <= car.Highest))
@@ -523,7 +516,27 @@ public sealed class MissionScene : Scene
     private void BeatHeart(float dt)
     {
         _tensionTimer -= dt;
-        if (_mission.Suspicion < TensionLevel || _mission.IsAlarm || _tensionTimer > 0f)
+        _sirenTimer -= dt;
+        if (_mission.Phase == MissionPhase.Leaving && _mission.IsAlarm && _sirenTimer <= 0f && _result is null)
+        {
+            _sirenTimer = SirenSeconds;
+            Services.Audio.Play(SoundCue.Siren);
+        }
+
+        if (_tensionTimer > 0f)
+        {
+            return;
+        }
+
+        if (_mission.Hunter is { Body.IsOnStairs: false } hunter && hunter.Body.Place.Floor == _mission.Agent.Body.Place.Floor)
+        {
+            // The spy is on this floor: the heart says it before the eyes do.
+            _tensionTimer = 0.35f;
+            Services.Audio.Play(SoundCue.Tension);
+            return;
+        }
+
+        if (_mission.Suspicion < TensionLevel || _mission.IsAlarm)
         {
             return;
         }

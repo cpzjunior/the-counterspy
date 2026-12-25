@@ -24,7 +24,7 @@ public enum Outfit
 
 /// <summary>What a disguise allows.</summary>
 /// <param name="Clearance">Zones where nobody asks questions.</param>
-/// <param name="TamperFactor">How suspicious searching looks: 1 is normal, 0 looks like work.</param>
+/// <param name="TamperFactor">How suspicious searching looks: 1 is normal, lower looks more like work.</param>
 /// <param name="KnownToGuards">True if real guards notice a stranger in this outfit up close.</param>
 public sealed record OutfitProfile(IReadOnlySet<Zone> Clearance, float TamperFactor, bool KnownToGuards);
 
@@ -35,7 +35,7 @@ public static class OutfitCatalog
     {
         [Outfit.Visitor] = new(new HashSet<Zone> { Zone.Public }, 1f, false),
         [Outfit.Cleaner] = new(new HashSet<Zone> { Zone.Public, Zone.Office }, 0.8f, false),
-        [Outfit.Office] = new(new HashSet<Zone> { Zone.Public, Zone.Office }, 0f, false),
+        [Outfit.Office] = new(new HashSet<Zone> { Zone.Public, Zone.Office }, 0.5f, false),
         [Outfit.Technician] = new(new HashSet<Zone> { Zone.Public, Zone.Office, Zone.Tech }, 0.5f, false),
         [Outfit.Guard] = new(new HashSet<Zone> { Zone.Public, Zone.Office, Zone.Tech, Zone.Security }, 0.5f, true),
     };

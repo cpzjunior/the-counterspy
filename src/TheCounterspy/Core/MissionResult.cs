@@ -3,35 +3,32 @@ namespace TheCounterspy.Core;
 /// <summary>Why a mission ended.</summary>
 public enum EndCause
 {
-    /// <summary>The spy was exposed and the agent got out.</summary>
+    /// <summary>The agent got out with every paper.</summary>
     Completed,
 
     /// <summary>A guard caught the agent.</summary>
     Captured,
 
-    /// <summary>Too many innocent people were accused.</summary>
-    CoverBlown,
-
-    /// <summary>The exposed spy reached the street first.</summary>
-    SpyEscaped,
+    /// <summary>The spy caught the agent.</summary>
+    CaughtBySpy,
 }
 
 /// <summary>How a mission went.</summary>
 /// <param name="Cause">Why it ended.</param>
 /// <param name="Seconds">How long it took.</param>
 /// <param name="ParSeconds">Time to beat for the fast star.</param>
-/// <param name="Alarms">Times the guards gave chase.</param>
-/// <param name="WrongAccusations">Innocent people accused.</param>
-/// <param name="CluesFound">Clues found.</param>
-/// <param name="TotalClues">Clues in the building.</param>
+/// <param name="Alarms">Alarms raised before the last paper.</param>
+/// <param name="PapersTaken">Papers stolen.</param>
+/// <param name="TotalPapers">Papers in the building.</param>
+/// <param name="SpyName">The name in the papers.</param>
 public sealed record MissionResult(
     EndCause Cause,
     float Seconds,
     float ParSeconds,
     int Alarms,
-    int WrongAccusations,
-    int CluesFound,
-    int TotalClues)
+    int PapersTaken,
+    int TotalPapers,
+    string SpyName)
 {
     /// <summary>Stars a mission can give.</summary>
     public const int MaxStars = 3;
@@ -42,8 +39,8 @@ public sealed record MissionResult(
     /// <summary>Star for fulfilling the contract.</summary>
     public bool CompletedStar => IsCompleted;
 
-    /// <summary>Star for never raising the alarm nor accusing an innocent.</summary>
-    public bool GhostStar => IsCompleted && Alarms == 0 && WrongAccusations == 0;
+    /// <summary>Star for taking every paper without raising the alarm.</summary>
+    public bool GhostStar => IsCompleted && Alarms == 0;
 
     /// <summary>Star for beating the par time.</summary>
     public bool FastStar => IsCompleted && Seconds <= ParSeconds;

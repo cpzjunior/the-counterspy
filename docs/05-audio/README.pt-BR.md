@@ -22,28 +22,31 @@ o alto-falante se mexe. `ToneGenerator` escreve esses números:
 
 Exemplo: `ToneGenerator.Generate(523f, 1046f, 0.22f, Waveform.Triangle, 0.42f)` dura 220 ms,
 então tem `44100 x 0,22 = 9702` amostras, e sua altura sobe uma oitava (de 523 Hz a 1046 Hz): o
-sininho de uma pista.
+sininho de um papel.
 
 ## Os sons de uma missão
 
 | Som | Receita | Sensação |
 |---|---|---|
-| `ClueFound` | Triangular, 523 → 1046 Hz, 220 ms | Uma oitava acima: progresso |
+| `PaperTaken` | Triangular, 523 → 1046 Hz, 220 ms | Uma oitava acima, e mais agudo a cada papel |
 | `SearchEmpty` | Triangular, 300 → 240 Hz, 120 ms | Um dar de ombros |
 | `Disguise` | Triangular, 360 → 720 Hz, 140 ms | Roupa nova |
 | `Hide` | Quadrada suave, 190 → 130 Hz, 90 ms | A porta de um armário |
-| `Observed` | Triangular, 784 → 880 Hz, 90 ms | Uma anotação a lápis no dossiê |
+| `Knock` | Quadrada, 210 → 120 Hz, 80 ms | Os nós dos dedos na parede |
+| `LightSwitch` | Quadrada, 900 → 500 Hz, 30 ms | Clique |
+| `SafeClick` | Quadrada, 1200 → 700 Hz, 40 ms | Um clique mais alto, que todos ouvem |
 | `Odd` | Triangular, 260 → 390 Hz, 200 ms | "Hã?": sobe, como uma pergunta |
 | `Tension` | Triangular, 110 → 80 Hz, 110 ms | Um coração, mais rápido quanto mais perto do alarme |
 | `Alarm`, `AlarmEnd` | Quadrada, 700 → 420 Hz; triangular, 440 → 330 Hz | Perigo e alívio |
-| `Wrong` | Quadrada, 240 → 120 Hz, 400 ms | Um inocente foi acusado |
-| `SpyFlees`, `SpyExposed` | Quadrada e triangular, as duas subindo | Corra! Peguei! |
+| `Siren` | Triangular, 440 → 740 Hz, 800 ms, repetida | O cerco |
+| `SpyRevealed` | Quadrada, 220 → 110 Hz, 600 ms | Alguém parou de fingir |
 | `Elevator` | Triangular, 1046 Hz, 350 ms | "Ding" |
 | `Completed`, `Failed` | Subida longa, descida longa | O fim da missão |
 | `Star` | Subida curta, mais aguda a cada estrela | Estrelas aparecendo uma a uma |
 
 O coração é um aviso *antes* da punição: começa com a suspeita em 65 e acelera de uma batida a cada
-0,75 s até uma a cada 0,3 s.
+0,75 s até uma a cada 0,3 s. No quartel-general, ele também bate enquanto o espião está no mesmo
+andar: os ouvidos sabem antes dos olhos.
 
 A altura de uma estrela é definida na hora de tocar (`AudioService.Play(cue, pitch)`), sem
 sintetizar de novo: o MonoGame desloca o mesmo buffer até uma oitava para cima ou para baixo.
@@ -75,4 +78,4 @@ sintetizar de novo: o MonoGame desloca o mesmo buffer até uma oitava para cima 
 `MusicService` toca em loop com transições suaves: toca nos menus (e no menu de pausa), some
 durante as missões e volta de onde parou.
 
-Anterior: [4. Investigação e contratos](../04-investigation-and-contracts/README.pt-BR.md) · Voltar ao [README](../../README.pt-BR.md)
+Anterior: [4. Contratos e equilíbrio](../04-contracts-and-balance/README.pt-BR.md) · Voltar ao [README](../../README.pt-BR.md)

@@ -60,7 +60,7 @@ documentação, em inglês e português do Brasil.
   JSON à mão.
 * Os textos só podem usar caracteres Latin-1 (a faixa incluída nas fontes) e devem ser
   curtos, porque botões e linhas de menu têm largura fixa.
-* Os textos da história (briefings, epílogos, falas dos guardas e pistas) fazem parte do
+* Os textos da história (briefings, epílogos e falas dos guardas) fazem parte do
   jogo: um texto novo precisa de todos os idiomas também.
 * Uma mudança na documentação deve chegar a todos os idiomas. Se você não puder traduzir,
   mude a versão em inglês e avise no pull request.

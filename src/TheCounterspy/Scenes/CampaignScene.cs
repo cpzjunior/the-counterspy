@@ -133,7 +133,7 @@ public sealed class CampaignScene : Scene
         var height = renderer.DrawWrapped(font, Text.Get($"contract.{contract.Id}.description"), centerX, 270f, 380f, theme.Text, 0.68f);
         var record = Services.Campaign.RecordOf(contract.Id);
         var y = 290f + height;
-        renderer.DrawText(font, Text.Format("campaign.case", contract.Rules.Suspects, contract.Rules.TrueClues + contract.Rules.PlantedClues), new Vector2(centerX, y), theme.TextDim, TextAlign.Center, 0.6f);
+        renderer.DrawText(font, Text.Format("campaign.case", contract.Rules.Papers, contract.Rules.Guards), new Vector2(centerX, y), theme.TextDim, TextAlign.Center, 0.6f);
         renderer.DrawText(font, Text.Format("campaign.par", ScreenDrawing.Clock(contract.Rules.ParSeconds)), new Vector2(centerX, y + 30f), theme.TextDim, TextAlign.Center, 0.6f);
         if (record.Attempts > 0)
         {

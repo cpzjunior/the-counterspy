@@ -92,7 +92,10 @@ A contract is data in `Core/Contracts/ContractCatalog.cs`:
 | `D` | Door | Opens for anyone near it; blocks the view while closed |
 | `S` | Stairs | Connected to the `S` in the same column one floor above or below |
 | `L` | Elevator | Same column on neighboring floors, without gaps |
-| `k` | Desk | May hold a clue; have at least one more than the honest clues |
+| `k` | Desk | May hold a paper; `k`, `K` and `X` together must be at least four |
+| `K` | Desk with a paper | Always holds one |
+| `X` | Safe | Always holds a paper; slow and noisy |
+| `i` | Light switch | The light of the room, between the nearest doors and walls |
 | `C` | Locker | A place to hide |
 | `j` `o` `t` `s` | Racks | Cleaner, office clothes, lab coat, guard uniform |
 | `V` | Camera | Hangs from the ceiling and sweeps 130 px to each side |
@@ -102,21 +105,21 @@ A contract is data in `Core/Contracts/ContractCatalog.cs`:
 Zones: `P` public, `O` offices, `T` technical, `S` security.
 
 ```text
-layout  #..k.e..D..S...C.D..e..k.D.k.e.#    top floor
+layout  #..k.e.iD..S...C.Di.e..k.Dik.e.#    top floor
 zones   OOOOOOOOOPPPPPPPPPOOOOOOOOOOOOOO
-layout  #.o..e.D...S..k..g.D..e.S..C.k.#
+layout  #.o..eiD...S..k..g.Di.e.S..C.k.#
 zones   OOOOOOOOPPPPPPPPPPPPOOOOOOOOOOOO
-layout  #E....g....S.C..D....j..S...e..#    ground floor
+layout  #E....g..i.S.C..Di...j..S...e..#    ground floor
 zones   PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
 ```
 
-*The agency.* `ContractTests` checks every map: everything reachable on foot, enough desks and
+*The agency.* `ContractTests` checks every map: everything reachable on foot, enough papers and
 guards, no gaps in elevator shafts, no stairs to nowhere. A typo is a failing test, not a
 strange level.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/mission-agency.png" alt="The same map in the game"><br><sub>The same map in the game</sub></td>
+<td align="center"><img src="../media/images/mission-agency.png" alt="The same map in the game, during the lockdown"><br><sub>The same map in the game, during the lockdown</sub></td>
 </tr>
 </table>
 
@@ -126,13 +129,6 @@ strange level.
    it opens, how odd searching looks, and whether guards see through it.
 2. Give its rack a character in `BuildingMap.Parse`.
 3. Give it a look in `PeopleArt.Agent` and add `outfit.{Outfit}` and `outfit.{Outfit}.help`.
-
-## Add a trait
-
-Every kind of trait has the same number of values (`TraitCatalog.ValuesPerKind`), and `Trait`
-lists them kind by kind. To replace a value, change the enum, its drawing in `PeopleArt` and its
-two texts (`trait.{Trait}` and `clue.{Trait}`). To add a fifth value, add one to **every** kind
-and change the constant. A test checks that names and kinds agree.
 
 ## Add a kind of guard
 
@@ -154,12 +150,13 @@ The quickest way to run it is a test, or a small console project that references
 project. The knobs, from gentle to strong:
 
 - `SuspicionFactor` in the rules of the contract;
+- `HeadStartSeconds`, the time to vanish after the last paper;
 - the number of guards, and their `GuardKind`;
 - the map: more doors and lockers are easier, a long open corridor is harder;
 - `GuardCatalog` and `SuspicionRules` (they affect every contract).
 
 The current numbers are in
-[chapter 4](../04-investigation-and-contracts/README.md#balance-by-simulation).
+[chapter 4](../04-contracts-and-balance/README.md#balance-by-simulation).
 
 ## Add a sound effect
 
@@ -228,4 +225,4 @@ Default systems are `win-x64` and `linux-x64`; choose others with
 (F9/F10). Zips made on Windows lose the Unix execute bit, so Linux players run
 `chmod +x TheCounterspy` once.
 
-Previous: [2. Stealth and navigation](../02-stealth-and-navigation/README.md) · Next: [4. Investigation and contracts](../04-investigation-and-contracts/README.md)
+Previous: [2. Stealth and navigation](../02-stealth-and-navigation/README.md) · Next: [4. Contracts and balance](../04-contracts-and-balance/README.md)

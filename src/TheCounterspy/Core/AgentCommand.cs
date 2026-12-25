@@ -8,8 +8,8 @@ namespace TheCounterspy.Core;
 /// <param name="Run">True to run.</param>
 /// <param name="Vertical">1 for up, -1 for down, 0 for neither; held, not tapped.</param>
 /// <param name="Interact">True on the step the action button goes down.</param>
-/// <param name="Accuse">True on the step the accuse button goes down.</param>
-public readonly record struct AgentCommand(float Move, bool Run = false, int Vertical = 0, bool Interact = false, bool Accuse = false)
+/// <param name="Noise">True on the step the noise button goes down.</param>
+public readonly record struct AgentCommand(float Move, bool Run = false, int Vertical = 0, bool Interact = false, bool Noise = false)
 {
     /// <summary>Do nothing.</summary>
     public static AgentCommand None { get; } = new(0f);

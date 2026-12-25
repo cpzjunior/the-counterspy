@@ -8,8 +8,8 @@ namespace TheCounterspy.Audio;
 /// <summary>Every sound effect of the game.</summary>
 public enum SoundCue
 {
-    /// <summary>A clue is found: a bright rising chime.</summary>
-    ClueFound,
+    /// <summary>A paper is stolen: a bright rising chime, higher each time.</summary>
+    PaperTaken,
 
     /// <summary>Nothing in this desk.</summary>
     SearchEmpty,
@@ -19,9 +19,6 @@ public enum SoundCue
 
     /// <summary>A locker opens or closes.</summary>
     Hide,
-
-    /// <summary>A suspect is written into the dossier.</summary>
-    Observed,
 
     /// <summary>Somebody finds the agent odd: "hm?".</summary>
     Odd,
@@ -35,14 +32,11 @@ public enum SoundCue
     /// <summary>The guards give up.</summary>
     AlarmEnd,
 
-    /// <summary>An innocent was accused.</summary>
-    Wrong,
+    /// <summary>The spy stops pretending.</summary>
+    SpyRevealed,
 
-    /// <summary>The spy runs for it.</summary>
-    SpyFlees,
-
-    /// <summary>The spy is caught.</summary>
-    SpyExposed,
+    /// <summary>One click of a safe being opened.</summary>
+    SafeClick,
 
     /// <summary>The elevator arrives: "ding".</summary>
     Elevator,
@@ -52,6 +46,15 @@ public enum SoundCue
 
     /// <summary>The mission failed.</summary>
     Failed,
+
+    /// <summary>A knock on the wall to lure a guard.</summary>
+    Knock,
+
+    /// <summary>A light switch.</summary>
+    LightSwitch,
+
+    /// <summary>One wail of the lockdown siren.</summary>
+    Siren,
 
     /// <summary>A star appears on the result screen.</summary>
     Star,
@@ -80,21 +83,22 @@ public sealed class AudioService : IDisposable
     {
         try
         {
-            Add(SoundCue.ClueFound, ToneGenerator.Generate(523f, 1046f, 0.22f, Waveform.Triangle, 0.42f));
+            Add(SoundCue.PaperTaken, ToneGenerator.Generate(523f, 1046f, 0.22f, Waveform.Triangle, 0.42f));
             Add(SoundCue.SearchEmpty, ToneGenerator.Generate(300f, 240f, 0.12f, Waveform.Triangle, 0.35f));
             Add(SoundCue.Disguise, ToneGenerator.Generate(360f, 720f, 0.14f, Waveform.Triangle, 0.38f));
             Add(SoundCue.Hide, ToneGenerator.Generate(190f, 130f, 0.09f, Waveform.Square, 0.16f));
-            Add(SoundCue.Observed, ToneGenerator.Generate(784f, 880f, 0.09f, Waveform.Triangle, 0.32f));
             Add(SoundCue.Odd, ToneGenerator.Generate(260f, 390f, 0.2f, Waveform.Triangle, 0.42f));
             Add(SoundCue.Tension, ToneGenerator.Generate(110f, 80f, 0.11f, Waveform.Triangle, 0.6f));
             Add(SoundCue.Alarm, ToneGenerator.Generate(700f, 420f, 0.45f, Waveform.Square, 0.2f));
             Add(SoundCue.AlarmEnd, ToneGenerator.Generate(440f, 330f, 0.3f, Waveform.Triangle, 0.35f));
-            Add(SoundCue.Wrong, ToneGenerator.Generate(240f, 120f, 0.4f, Waveform.Square, 0.2f));
-            Add(SoundCue.SpyFlees, ToneGenerator.Generate(330f, 990f, 0.3f, Waveform.Square, 0.17f));
-            Add(SoundCue.SpyExposed, ToneGenerator.Generate(392f, 1175f, 0.5f, Waveform.Triangle, 0.4f));
+            Add(SoundCue.SpyRevealed, ToneGenerator.Generate(220f, 110f, 0.6f, Waveform.Square, 0.2f));
+            Add(SoundCue.SafeClick, ToneGenerator.Generate(1200f, 700f, 0.04f, Waveform.Square, 0.2f));
             Add(SoundCue.Elevator, ToneGenerator.Generate(1046f, 1040f, 0.35f, Waveform.Triangle, 0.24f));
             Add(SoundCue.Completed, ToneGenerator.Generate(523f, 1568f, 0.7f, Waveform.Triangle, 0.4f));
             Add(SoundCue.Failed, ToneGenerator.Generate(330f, 110f, 0.7f, Waveform.Triangle, 0.45f));
+            Add(SoundCue.Knock, ToneGenerator.Generate(210f, 120f, 0.08f, Waveform.Square, 0.3f));
+            Add(SoundCue.LightSwitch, ToneGenerator.Generate(900f, 500f, 0.03f, Waveform.Square, 0.16f));
+            Add(SoundCue.Siren, ToneGenerator.Generate(440f, 740f, 0.8f, Waveform.Triangle, 0.36f));
             Add(SoundCue.Star, ToneGenerator.Generate(988f, 1480f, 0.14f, Waveform.Triangle, 0.35f));
             Add(SoundCue.MenuMove, ToneGenerator.Generate(520f, 520f, 0.03f, Waveform.Triangle, 0.35f));
             Add(SoundCue.MenuConfirm, ToneGenerator.Generate(660f, 990f, 0.09f, Waveform.Triangle, 0.35f));

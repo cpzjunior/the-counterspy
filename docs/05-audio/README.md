@@ -22,28 +22,31 @@ speaker moves. `ToneGenerator` writes those numbers:
 
 Worked example: `ToneGenerator.Generate(523f, 1046f, 0.22f, Waveform.Triangle, 0.42f)` is
 220 ms long, so it has `44100 x 0.22 = 9702` samples, and its pitch goes up one octave (523 Hz to
-1046 Hz): the chime of a clue.
+1046 Hz): the chime of a paper.
 
 ## The sounds of a mission
 
 | Cue | Recipe | Feel |
 |---|---|---|
-| `ClueFound` | Triangle, 523 → 1046 Hz, 220 ms | One octave up: progress |
+| `PaperTaken` | Triangle, 523 → 1046 Hz, 220 ms | One octave up, and higher with each paper |
 | `SearchEmpty` | Triangle, 300 → 240 Hz, 120 ms | A small shrug |
 | `Disguise` | Triangle, 360 → 720 Hz, 140 ms | New clothes |
 | `Hide` | Soft square, 190 → 130 Hz, 90 ms | A locker door |
-| `Observed` | Triangle, 784 → 880 Hz, 90 ms | A pencil tick in the dossier |
+| `Knock` | Square, 210 → 120 Hz, 80 ms | Knuckles on a wall |
+| `LightSwitch` | Square, 900 → 500 Hz, 30 ms | Click |
+| `SafeClick` | Square, 1200 → 700 Hz, 40 ms | A louder click, and everybody hears it |
 | `Odd` | Triangle, 260 → 390 Hz, 200 ms | "Hm?": it rises, like a question |
 | `Tension` | Triangle, 110 → 80 Hz, 110 ms | A heartbeat, faster as the alarm gets closer |
 | `Alarm`, `AlarmEnd` | Square, 700 → 420 Hz; triangle, 440 → 330 Hz | Danger, and relief |
-| `Wrong` | Square, 240 → 120 Hz, 400 ms | An innocent was accused |
-| `SpyFlees`, `SpyExposed` | Square and triangle, both rising | Run! Got them! |
+| `Siren` | Triangle, 440 → 740 Hz, 800 ms, repeated | The lockdown |
+| `SpyRevealed` | Square, 220 → 110 Hz, 600 ms | Somebody stopped pretending |
 | `Elevator` | Triangle, 1046 Hz, 350 ms | "Ding" |
 | `Completed`, `Failed` | Long rise, long fall | The end of the mission |
 | `Star` | Short rise, pitch up for each star | Stars appearing one by one |
 
 The heartbeat is a warning *before* the penalty: it starts at a suspicion of 65 and speeds up from
-one beat every 0.75 s to one every 0.3 s.
+one beat every 0.75 s to one every 0.3 s. In the headquarters it also beats while the spy is on the
+same floor, so the ears know before the eyes do.
 
 The pitch of a star is set when the sound plays (`AudioService.Play(cue, pitch)`), not
 synthesized again: MonoGame shifts the same buffer up to one octave in either direction.
@@ -75,4 +78,4 @@ synthesized again: MonoGame shifts the same buffer up to one octave in either di
 `MusicService` loops it with fades: it plays on menus (and in the pause menu), fades out
 during missions, and resumes where it stopped.
 
-Previous: [4. Investigation and contracts](../04-investigation-and-contracts/README.md) · Back to the [README](../../README.md)
+Previous: [4. Contracts and balance](../04-contracts-and-balance/README.md) · Back to the [README](../../README.md)

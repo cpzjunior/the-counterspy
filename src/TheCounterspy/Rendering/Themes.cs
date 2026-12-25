@@ -14,8 +14,8 @@ namespace TheCounterspy.Rendering;
 /// <param name="Text">Main text.</param>
 /// <param name="TextDim">Secondary text (hints, locked items).</param>
 /// <param name="Accent">Highlights: selected menu row, titles, stars.</param>
-/// <param name="Good">Good news: spy exposed, suspect cleared, exit open.</param>
-/// <param name="Bad">Bad news: alarm, wrong accusation, captured.</param>
+/// <param name="Good">Good news: contract fulfilled, exit open.</param>
+/// <param name="Bad">Bad news: alarm, witness, captured.</param>
 public sealed record Theme(
     Color Background,
     Color Panel,

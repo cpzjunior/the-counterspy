@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TheCounterspy.Core.Building;
-using TheCounterspy.Core.Investigation;
 using TheCounterspy.Core.People;
 
 namespace TheCounterspy.Core.Controllers;
@@ -27,8 +26,8 @@ public sealed record BotProfile(string Name, float ReactionSeconds, float Carele
 
 /// <summary>
 /// Plays missions for the balance simulation. It follows the same loop a person does (dress up,
-/// search, observe, accuse, leave), hides from guards, and never looks at the solution of the
-/// case. It does not use elevators or guess, so people have a few advantages over it.
+/// search, vanish, leave) and hides from guards. It never makes noise, touches a light or takes
+/// an elevator, so people have several advantages over it.
 /// </summary>
 public sealed class AgentBot : IAgentController
 {
@@ -72,24 +71,37 @@ public sealed class AgentBot : IAgentController
     private Func<Mission, AgentCommand> Decide(Mission mission)
     {
         var agent = mission.Agent;
+        if (mission.Phase == MissionPhase.Leaving && mission.IsExitWatched && agent.HidingIn is null && Watcher(mission) is null)
+        {
+            // The exit is watched: disappear in the nearest locker until the guard is called off.
+            var locker = mission.Map.SpotsOf(SpotKind.Locker).MinBy(spot => mission.Navigator.Distance(agent.Body.Place, spot.Place))!;
+            return m => m.Agent.HidingIn is not null ? AgentCommand.None
+                : m.Agent.Body.Place.Floor == locker.Place.Floor && MathF.Abs(m.Agent.Body.Place.X - locker.Place.X) <= 6f
+                ? new AgentCommand(0f, Interact: true)
+                : GoTo(m, locker.Place, run: true);
+        }
+
         if (agent.HidingIn is not null)
         {
             return ShouldStayHidden(mission) ? _ => AgentCommand.None : _ => new AgentCommand(0f, Interact: agent.HidingIn is not null);
         }
 
-        if (mission.Phase == MissionPhase.Pursuit)
+        var watcher = Watcher(mission);
+        if (IsHunted(mission))
         {
-            return m => GoTo(m, m.Staff[m.Case.SpyIndex].Body.Place, run: true);
+            var shelter = Refuge(mission, null, mission.Hunter!.Body);
+            return m => TakeRefuge(m, shelter, run: true);
         }
 
-        var watcher = Watcher(mission);
         if (mission.IsAlarm && agent.WantedLeft > 0f)
         {
             var refuge = Refuge(mission, watcher);
             return m => TakeRefuge(m, refuge, run: true);
         }
 
-        var isOdd = agent.WantedLeft > 0f || !OutfitCatalog.Allows(agent.Outfit, mission.Map.ZoneAt(agent.Body.Place));
+        var isClose = watcher is not null
+            && MathF.Abs(watcher.Body.Place.X - agent.Body.Place.X) < SuspicionRules.CloseLookDistance + 30f;
+        var isOdd = isClose || agent.WantedLeft > 0f || !OutfitCatalog.Allows(agent.Outfit, mission.Map.ZoneAt(agent.Body.Place));
         if (watcher is not null && isOdd && _random.NextDouble() >= _profile.CarelessChance)
         {
             var refuge = Refuge(mission, watcher);
@@ -108,60 +120,29 @@ public sealed class AgentBot : IAgentController
             return m => GoTo(m, m.Map.Exit, run);
         }
 
-        if (!mission.Dossier.HasAllClues)
+        // Sticking to one desk matters: distances change on the way, and a bot that keeps
+        // picking the cheapest one can walk back and forth between two forever.
+        if (_desk is null || mission.IsSearched(_desk))
         {
-            // Sticking to one desk matters: distances change on the way, and a bot that keeps
-            // picking the cheapest one can walk back and forth between two forever.
-            if (_desk is null || mission.IsSearched(_desk))
-            {
-                _desk = mission.Map.SpotsOf(SpotKind.Desk)
-                    .Where(spot => !mission.IsSearched(spot))
-                    .MinBy(spot => Cost(mission, spot.Place));
-            }
-
-            if (_desk is not null)
-            {
-                return Visit(mission, _desk, watcher, run);
-            }
+            _desk = mission.Map.PaperSpots
+                .Where(spot => !mission.IsSearched(spot))
+                .MinBy(spot => Cost(mission, spot.Place));
         }
 
-        if (mission.Dossier.OnlySuspectLeft is { } spy)
-        {
-            return m => m.SuspectInReach == spy
-                ? new AgentCommand(0f, Accuse: m.Agent.Action != AgentAction.Accusing)
-                : GoTo(m, m.Staff[spy].Body.Place, run);
-        }
-
-        var next = Enumerable.Range(0, mission.Staff.Count)
-            .Where(index => !mission.Dossier.IsObserved(index))
-            .OrderBy(index => Cost(mission, mission.Staff[index].Body.Place))
-            .Cast<int?>()
-            .FirstOrDefault();
-        if (next is not { } suspect)
-        {
-            return _ => AgentCommand.None;
-        }
-
-        var place = mission.Staff[suspect].Body.Place;
-        if (Disguise(mission, place) is { } rack)
-        {
-            return Visit(mission, rack, watcher, run);
-        }
-
-        return m => GoTo(m, m.Staff[suspect].Body.Place, run);
+        return _desk is null ? _ => AgentCommand.None : Visit(mission, _desk, watcher, run);
     }
 
     /// <summary>Goes to a spot and uses it, dressing for the zone first if that helps.</summary>
     private Func<Mission, AgentCommand> Visit(Mission mission, Spot spot, Guard? watcher, bool run)
     {
-        if (spot.Kind == SpotKind.Desk && Disguise(mission, spot.Place) is { } rack)
+        if (spot.Kind is SpotKind.Desk or SpotKind.Safe && Disguise(mission, spot.Place) is { } rack)
         {
             spot = rack;
         }
 
         // Waiting forever for a guard to leave is not playing.
-        var tooRisky = watcher is not null
-            && OutfitCatalog.Get(mission.Agent.Outfit).TamperFactor > 0f
+        var witnessed = Enumerable.Range(0, mission.Staff.Count).Any(mission.IsWitness);
+        var tooRisky = (witnessed || watcher is not null)
             && _waited < LongestWait
             && _random.NextDouble() >= _profile.CarelessChance;
         return m =>
@@ -223,19 +204,27 @@ public sealed class AgentBot : IAgentController
         return mission.Guards
             .Where(guard => !guard.Body.IsOnStairs
                 && guard.Body.Place.Floor == place.Floor
-                && MathF.Abs(guard.Body.Place.X - place.X) <= guard.Profile.SightRange + 60f
+                && MathF.Abs(guard.Body.Place.X - place.X) <= guard.SightRange + 60f
                 && mission.Map.IsClear(place.Floor, guard.Body.Place.X, place.X, mission.DoorIsOpen))
             .MinBy(guard => MathF.Abs(guard.Body.Place.X - place.X));
     }
 
+    /// <summary>True if the spy is on this floor, near enough to matter.</summary>
+    private static bool IsHunted(Mission mission) =>
+        mission.Hunter is { } hunter
+        && !hunter.Body.IsOnStairs
+        && hunter.Body.Place.Floor == mission.Agent.Body.Place.Floor
+        && MathF.Abs(hunter.Body.Place.X - mission.Agent.Body.Place.X) < 420f;
+
     private static bool ShouldStayHidden(Mission mission) =>
-        mission.IsAlarm || mission.Suspicion > 25f || (Watcher(mission) is { } guard && MathF.Abs(guard.Body.Place.X - mission.Agent.Body.Place.X) < 170f);
+        IsHunted(mission) ||
+        mission.IsAlarm || mission.IsExitWatched || mission.Suspicion > 25f || (Watcher(mission) is { } guard && MathF.Abs(guard.Body.Place.X - mission.Agent.Body.Place.X) < 170f);
 
     /// <summary>A locker or stairs to disappear into, not past the guard if possible.</summary>
-    private Place Refuge(Mission mission, Guard? watcher)
+    private Place Refuge(Mission mission, Guard? watcher, Walker? hunter = null)
     {
         var here = mission.Agent.Body.Place;
-        var options = mission.Map.SpotsOf(SpotKind.Locker).Select(spot => (spot.Place, Penalty: watcher is { SeesAgent: true } ? 700f : 0f))
+        var options = mission.Map.SpotsOf(SpotKind.Locker).Select(spot => (spot.Place, Penalty: watcher is { SeesAgent: true } || mission.Hunter is { SeesAgent: true } ? 700f : 0f))
             .Concat(mission.Map.Stairs.Select(stairs => (Place: stairs, Penalty: watcher is null ? 500f : 0f)))
             .Where(option => option.Place.Floor == here.Floor)
             .ToList();
@@ -246,9 +235,10 @@ public sealed class AgentBot : IAgentController
 
         float Score((Place Place, float Penalty) option)
         {
-            var passesGuard = watcher is not null
-                && MathF.Sign(watcher.Body.Place.X - here.X) == MathF.Sign(option.Place.X - here.X)
-                && MathF.Abs(option.Place.X - here.X) > MathF.Abs(watcher.Body.Place.X - here.X) - 40f;
+            var danger = hunter ?? watcher?.Body;
+            var passesGuard = danger is not null
+                && MathF.Sign(danger.Place.X - here.X) == MathF.Sign(option.Place.X - here.X)
+                && MathF.Abs(option.Place.X - here.X) > MathF.Abs(danger.Place.X - here.X) - 40f;
             return MathF.Abs(option.Place.X - here.X) + option.Penalty + (passesGuard ? 2000f : 0f);
         }
 
@@ -259,7 +249,7 @@ public sealed class AgentBot : IAgentController
     {
         var agent = mission.Agent;
         var here = agent.Body.Place;
-        if (agent.Body.IsOnStairs || here.Floor != refuge.Floor)
+        if (agent.Body.IsOnStairs || agent.HidingIn is not null || here.Floor != refuge.Floor)
         {
             return AgentCommand.None;
         }

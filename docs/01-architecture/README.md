@@ -10,7 +10,7 @@ together: **`Core/` does not know that MonoGame exists**, and dependencies only 
 Scenes  UI  Rendering  Input  Audio  Localization  Settings
    \      \      |        |      |         |          /
                           Core
-        (building, people, investigation, mission)
+        (building, people, mission, contracts)
 ```
 
 Because of that rule, a whole mission runs without a window. The tests build a corridor with
@@ -21,13 +21,12 @@ one guard, and the balance simulation plays thousands of missions in seconds.
 | Folder | Content |
 |---|---|
 | `Core/Building/` | `BuildingMap` (parsed from text), `Navigator` (routes), `Elevator`, `SecurityCamera` |
-| `Core/People/` | `Walker` (a body that walks and takes stairs), `Guard`, `Employee`, traits and outfits |
-| `Core/Investigation/` | `CaseFile` (the truth), `Clue`, `Dossier` (what the player knows) |
+| `Core/People/` | `Walker` (a body that walks and takes stairs), `Guard`, `Employee`, `SpyHunter`, outfits and looks |
 | `Core/` | `Mission` (one mission, start to end), `Agent`, `MissionRules`, `MissionResult`, `SuspicionRules` |
 | `Core/Contracts/` | `ContractCatalog` (the six contracts), `CampaignProgress` |
 | `Core/Controllers/`, `Core/Simulation/` | `IAgentController`, `AgentBot`, `BalanceSimulator` |
 | `Core/Events/` | The event bus and the events of a mission |
-| `Scenes/` | One class per screen, plus the status bar and the dossier panel |
+| `Scenes/` | One class per screen, plus the status bar |
 | `Rendering/` | Virtual screen, building and people drawn with shapes, palettes, frame capture |
 | `Input/`, `UI/`, `Audio/`, `Localization/`, `Settings/` | Devices, menus, synthesized sound, translations, saves |
 | `CounterspyGame.cs` | The composition root: creates every service once and wires them |
@@ -46,13 +45,15 @@ rule noticing.
 ## Patterns, and why they are here
 
 - **Composition over inheritance:** `Agent`, `Guard` and `Employee` each *own* a `Walker`.
-  A common base class would have mixed three unrelated ways of deciding.
+  When an employee turns out to be the spy, `SpyHunter` simply takes over the same body: with a
+  base class, the person would have had to change type in the middle of the game.
 - **Command and strategy:** the player and the bot implement `IAgentController` and return an
   `AgentCommand` ("walk left, holding run"). The mission enforces the same limits for both.
-- **Event bus:** `Mission` publishes `ClueFound` or `AlarmRaised` and does not know that a
+- **Event bus:** `Mission` publishes `PaperTaken` or `AlarmRaised` and does not know that a
   sound plays and a banner opens. Scenes subscribe in `Enter` and dispose in `Exit`.
-- **Two views of the truth:** `CaseFile` knows who the spy is; `Dossier` only knows what was
-  found. The screen draws the dossier, so a drawing bug cannot leak the solution.
+- **One question, one place:** `Mission.SightEndOf` answers "how far does this guard see?" for the
+  rules *and* for the drawing of the light cone. If the two were computed apart, the player would
+  sooner or later be caught by an invisible guard.
 - **Rules as data:** a contract is a `MissionRules` record changed with `with`, plus a map
   written as text. A new building is a new entry, not a new `if`.
 - **State machines:** `SceneManager` for screens, `MissionPhase` for a mission, `GuardState`

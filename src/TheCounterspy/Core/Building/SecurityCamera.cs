@@ -2,7 +2,7 @@ using System;
 
 namespace TheCounterspy.Core.Building;
 
-/// <summary>A ceiling camera that sweeps left and right over a stretch of floor.</summary>
+/// <summary>A ceiling camera that sweeps left and right over a stretch of floor. It is blind in the dark.</summary>
 public sealed class SecurityCamera
 {
     /// <summary>How far the center of the view swings to each side.</summary>

@@ -80,11 +80,8 @@ public sealed class InputState
     /// <summary>Use what is within reach: E, Space or the A button.</summary>
     public bool Interact => Pressed(Keys.E) || Pressed(Keys.Space) || Pressed(Buttons.A);
 
-    /// <summary>Accuse the suspect within reach: F or the X button.</summary>
-    public bool Accuse => Pressed(Keys.F) || Pressed(Buttons.X);
-
-    /// <summary>Open or close the dossier: Tab, Q or the Y button.</summary>
-    public bool Dossier => Pressed(Keys.Tab) || Pressed(Keys.Q) || Pressed(Buttons.Y);
+    /// <summary>Make a noise to lure a guard: R or the B button.</summary>
+    public bool Noise => Pressed(Keys.R) || Pressed(Buttons.B);
 
     /// <summary>Pause a mission: Esc, P or Start.</summary>
     public bool Pause => Pressed(Keys.Escape) || Pressed(Keys.P) || Pressed(Buttons.Start);

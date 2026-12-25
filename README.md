@@ -3,9 +3,9 @@
 
 # The Counterspy
 
-Somebody in the building is selling secrets. Walk in through the front door, borrow the right
-clothes, search the desks, work out who the spy is, and walk out again before the guards do the
-same with you. A 2D stealth and deduction game built with MonoGame (C#/.NET).
+Somebody in the building is selling secrets, and the proof is on paper. Walk in through the front
+door, steal every page, vanish when the alarm goes off, and bring the name to your client. A 2D
+stealth game built with MonoGame (C#/.NET).
 
 This is a **didactic game**, built with the skill
 [create-didactic-monogame](https://github.com/cpzjunior/skills/tree/main/game-development/create-didactic-monogame):
@@ -14,22 +14,21 @@ why it is built this way.
 
 ## Features
 
-- **A mystery that changes every time:** the spy, the suspects and the clues are drawn again
-  in each mission, and the evidence always points to exactly one person.
-- **A dossier that shows its work:** traits that match a clue are green, contradictions are
-  red. Reading it stops the clock.
-- **Disguises with a price:** cleaner, office worker, technician or guard. Each opens some
-  areas and has its own weakness.
+- **Pressure that only grows:** each paper makes the guards faster and sharper, and the last one
+  locks the building down. Then you hide, or you get caught.
+- **Tools, not weapons:** noise lures guards, a light switch blinds them, lockers hide you, and the
+  elevator is the one place they never take.
+- **Disguises that buy time:** cleaner, office worker, technician or guard. They work from afar;
+  up close, every guard starts to wonder.
+- **Witnesses:** employees who see you going through a desk call security.
 - **Fair stealth:** you always see what the guards see, and the bar on top says *why* you look
-  suspicious.
-- **Guards who only know what they saw:** they run to the last place they saw you, look around
-  and give up. Doors block the view, lockers hide you, and guards never take the elevator.
+  suspicious. Guards only know what they saw: they run to the last place they saw you.
 - **Six contracts, six twists:** the startup (basics), the agency (disguises), the bank
-  (elevators), the laboratory (cameras), the tower (planted evidence) and the headquarters
-  (darkness, and a spy who runs).
-- **Stars:** fulfill the contract, leave no trace, beat the par time. Stars open new contracts.
-- **Quick mission:** any unlocked building with your own guards, suspects, planted clue and
-  lights.
+  (elevators and a vault), the laboratory (cameras, blind in the dark), the tower (noisy safes)
+  and the headquarters (darkness, and a spy who hunts you).
+
+- **Stars:** fulfill the contract, raise no alarm before the last paper, beat the par time. Stars open new contracts.
+- **Quick mission:** any unlocked building with your own guards, number of papers and lights.
 - **Options:** 5 languages (English, Português, Español, Italiano, Deutsch); three volumes;
   fullscreen; 4 color themes; a switch for motion effects. Keyboard and gamepad work at the
   same time.
@@ -41,17 +40,25 @@ why it is built this way.
 <table>
 <tr>
 <td align="center"><img src="docs/media/images/main-menu.png" alt="Main menu"><br><sub>Main menu</sub></td>
-<td align="center"><img src="docs/media/images/mission-agency.png" alt="The agency: a guard comes over to have a look"><br><sub>The agency: a guard comes over to have a look</sub></td>
+<td align="center"><img src="docs/media/images/mission-agency.png" alt="The agency, locked down: hide until they give up"><br><sub>The agency, locked down: hide until they give up</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/images/dossier-tower.png" alt="The dossier: one of these clues is a lie"><br><sub>The dossier: one of these clues is a lie</sub></td>
+<td align="center"><img src="docs/media/images/mission-tower.png" alt="The tower: a safe takes time, and clicks"><br><sub>The tower: a safe takes time, and clicks</sub></td>
 <td align="center"><img src="docs/media/images/mission-laboratory.png" alt="The laboratory: cameras sweep the floor"><br><sub>The laboratory: cameras sweep the floor</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/images/mission-headquarters.png" alt="The headquarters: flashlights give the guards away"><br><sub>The headquarters: flashlights give the guards away</sub></td>
+<td align="center"><img src="docs/media/images/mission-headquarters.png" alt="The headquarters: the spy drops the act"><br><sub>The headquarters: the spy drops the act</sub></td>
 <td align="center"><img src="docs/media/images/campaign.png" alt="Contracts and stars"><br><sub>Contracts and stars</sub></td>
 </tr>
 </table>
+
+## Videos
+
+Silent recordings, made with F3:
+
+- [The startup: a clean job, three stars](docs/media/videos/video-20261225-003000.mp4) (1:12)
+- [The agency: a witness calls security](docs/media/videos/video-20261225-003119.mp4) (0:39)
+- [The bank: caught during the lockdown](docs/media/videos/video-20261225-003214.mp4) (1:53)
 
 ## Requirements
 
@@ -75,19 +82,19 @@ builds the fonts.
 | Walk | A/D or left/right arrows | Left stick or D-pad |
 | Run | Shift | RB or RT |
 | Stairs (press), elevator (hold) | W/S or up/down arrows | Left stick or D-pad |
-| Search, hide, change clothes | E or Space | A |
-| Accuse the suspect next to you | F | X |
-| Dossier | Tab or Q | Y |
+| Search, hide, change clothes, lights | E or Space | A |
+| Make a noise | R | B |
 | Pause | Esc or P | Start |
 | Menus | Arrows, Enter, Esc (or the mouse) | D-pad, A, B |
 | Fullscreen | F11 or Alt+Enter | — |
 | Screenshot | F2 | — |
 | Record video (needs ffmpeg) | F3 | — |
 
-1. **Search** the desks with the yellow sign. Some hold a clue about the spy.
-2. **Observe** the employees: walk near them, and their details go into the dossier.
-3. **Accuse** when only one suspect is left. A wrong accusation raises the alarm.
-4. **Leave** through the green door on the ground floor.
+1. **Search** the desks with the yellow sign, out of sight. Some hold a paper.
+2. **Watch the pressure:** after each paper the guards walk faster and see farther.
+3. **Vanish** after the last one. You have a few seconds; then the guards hunt you and one of them
+   watches the exit.
+4. **Leave** through the green door once the way is free, or make it free with a noise.
 
 The stripe under each ceiling shows who belongs in the room: gray for anyone, green for
 office staff and cleaners, blue for technicians, red for security only.
@@ -100,9 +107,9 @@ exploring the later contracts.
 | Chapter | What you will learn |
 |---|---|
 | [1. Architecture](docs/01-architecture/README.md) | Layers, the "Core doesn't know MonoGame" rule, patterns, coordinate systems |
-| [2. Stealth and navigation](docs/02-stealth-and-navigation/README.md) | Game loop, routes through stairs, lines of sight, suspicion, guard behavior, elevators |
-| [3. How-to recipes](docs/03-how-to/README.md) | Add a screen, a text, a language, a contract, a disguise, a trait, a guard, a sound; capture screenshots and video; publish |
-| [4. Investigation and contracts](docs/04-investigation-and-contracts/README.md) | Generating solvable mysteries, planted evidence, stars, balance by simulation |
+| [2. Stealth and navigation](docs/02-stealth-and-navigation/README.md) | Game loop, routes through stairs, lines of sight, suspicion, light and noise, guards, the lockdown |
+| [3. How-to recipes](docs/03-how-to/README.md) | Add a screen, a text, a language, a contract, a disguise, a guard, a sound; capture screenshots and video; publish |
+| [4. Contracts and balance](docs/04-contracts-and-balance/README.md) | One new idea per contract, building tension, stars, balance by simulation |
 | [5. Audio](docs/05-audio/README.md) | How sounds and music are synthesized without files |
 
 Rules enforced by the build: warnings are errors, no implicit usings, nullable reference

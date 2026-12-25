@@ -132,6 +132,8 @@ public static class BuildingArt
             switch (spot.Kind)
             {
                 case SpotKind.Desk: DrawDesk(renderer, feet, mission.IsSearched(spot), palette, time); break;
+                case SpotKind.Safe: DrawSafe(renderer, feet, mission.IsSearched(spot), mission.SafeProgress(spot), time); break;
+                case SpotKind.Switch: DrawSwitch(renderer, feet, mission.IsDark(spot.Place)); break;
                 case SpotKind.Locker: DrawLocker(renderer, feet, mission.Agent.HidingIn == spot); break;
                 default: DrawRack(renderer, feet, spot.Outfit); break;
             }
@@ -148,6 +150,20 @@ public static class BuildingArt
         }
     }
 
+    /// <summary>Shades the rooms whose light is off. Drawn over the people, who become silhouettes.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="mission">The mission.</param>
+    /// <param name="layout">Where the building is on screen.</param>
+    public static void DrawDarkRooms(Renderer renderer, Mission mission, BuildingLayout layout)
+    {
+        foreach (var spot in mission.DarkRooms)
+        {
+            var (left, right) = mission.Map.RoomAt(spot.Place);
+            var ceiling = layout.CeilingY(spot.Place.Floor);
+            renderer.FillRect(left, ceiling, right - left, layout.FloorY(spot.Place.Floor) - ceiling, new Color(8, 10, 24) * 0.68f);
+        }
+    }
+
     /// <summary>Adds what a guard can see as a cone, from the eyes to the floor ahead.</summary>
     /// <param name="cones">Where the triangles are added.</param>
     /// <param name="mission">The mission.</param>
@@ -156,8 +172,8 @@ public static class BuildingArt
     public static void AddGuardCone(List<VertexPositionColor> cones, Mission mission, Guard guard, BuildingLayout layout)
     {
         var place = guard.Body.Place;
-        var end = mission.Map.SightEnd(place, guard.Body.Facing, guard.Profile.SightRange, mission.DoorIsOpen);
-        var reach = MathF.Abs(end - place.X) / guard.Profile.SightRange;
+        var end = mission.SightEndOf(guard);
+        var reach = MathF.Abs(end - place.X) / guard.SightRange;
         var eyes = layout.ToScreen(place) + new Vector2(guard.Body.Facing * 6f, -50f);
         var room = layout.FloorHeight - BuildingLayout.Slab;
 
@@ -170,10 +186,16 @@ public static class BuildingArt
 
     /// <summary>Adds the stretch of floor a camera watches.</summary>
     /// <param name="cones">Where the triangles are added.</param>
+    /// <param name="mission">The mission; a camera in a dark room sees nothing.</param>
     /// <param name="camera">The camera.</param>
     /// <param name="layout">Where the building is on screen.</param>
-    public static void AddCameraCone(List<VertexPositionColor> cones, SecurityCamera camera, BuildingLayout layout)
+    public static void AddCameraCone(List<VertexPositionColor> cones, Mission mission, SecurityCamera camera, BuildingLayout layout)
     {
+        if (mission.IsDark(camera.Place))
+        {
+            return;
+        }
+
         var lens = new Vector2(camera.Place.X, layout.CeilingY(camera.Place.Floor) + StripeHeight + 8f);
         var floor = layout.FloorY(camera.Place.Floor);
         Span<Vector2> ends = stackalloc Vector2[] { new(camera.AimX - SecurityCamera.HalfWidth, floor), new(camera.AimX, floor), new(camera.AimX + SecurityCamera.HalfWidth, floor) };
@@ -282,6 +304,37 @@ public static class BuildingArt
             renderer.DrawRing(center + new Vector2(-1f, -1f), 3f, 1.8f, Shade);
             renderer.DrawLine(center + new Vector2(1f, 1f), center + new Vector2(4.5f, 4.5f), 2f, Shade);
         }
+    }
+
+    private static void DrawSafe(Renderer renderer, Vector2 feet, bool isOpen, float progress, float time)
+    {
+        var steel = new Color(92, 100, 116);
+        renderer.FillRect(feet.X - 20f, feet.Y - 44f, 40f, 44f, Shade);
+        renderer.FillRect(feet.X - 18f, feet.Y - 42f, 36f, 38f, isOpen ? new Color(30, 32, 40) : steel);
+        if (isOpen)
+        {
+            // The door hangs open, and the inside is empty.
+            renderer.FillRect(feet.X + 18f, feet.Y - 42f, 8f, 38f, steel);
+            return;
+        }
+
+        // The dial turns as far as the safe is open, so an interrupted job is visible.
+        var dial = new Vector2(feet.X, feet.Y - 23f);
+        var angle = progress * MathF.Tau * 2f;
+        renderer.FillCircle(dial, 11f, Shade);
+        renderer.FillCircle(dial, 9f, Color.Lerp(new Color(214, 218, 226), new Color(255, 206, 84), progress));
+        renderer.DrawLine(dial, dial + new Vector2(MathF.Sin(angle), -MathF.Cos(angle)) * 8f, 2.5f, Shade);
+        var center = new Vector2(feet.X, feet.Y - 58f + MathF.Sin(time * 3f + feet.X) * 2.5f);
+        renderer.FillCircle(center, 9f, Shade);
+        renderer.FillCircle(center, 7.5f, new Color(255, 206, 84));
+        renderer.FillRect(center.X - 3f, center.Y - 4f, 6f, 8f, Shade);
+    }
+
+    private static void DrawSwitch(Renderer renderer, Vector2 feet, bool isOff)
+    {
+        renderer.FillRect(feet.X - 6f, feet.Y - 48f, 12f, 17f, Shade);
+        renderer.FillRect(feet.X - 4.5f, feet.Y - 46.5f, 9f, 14f, new Color(244, 244, 236));
+        renderer.FillRect(feet.X - 2f, feet.Y - (isOff ? 39f : 45f), 4f, 6f, isOff ? new Color(200, 60, 60) : new Color(60, 180, 90));
     }
 
     private static void DrawLocker(Renderer renderer, Vector2 feet, bool occupied)

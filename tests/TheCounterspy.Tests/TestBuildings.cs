@@ -13,7 +13,7 @@ internal static class TestBuildings
     private const string AllPublic = "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP";
 
     /// <summary>Rules without guards, for tests about anything else.</summary>
-    public static MissionRules Quiet { get; } = new() { Suspects = 4, TrueClues = 1, Guards = 0, StaffRoamChance = 0f };
+    public static MissionRules Quiet { get; } = new() { Staff = 4, Papers = 1, Guards = 0, StaffRoamChance = 0f };
 
     /// <summary>One floor; the layout must have 32 characters.</summary>
     public static BuildingMap Floor(string layout, string? zones = null) => BuildingMap.Parse(new FloorPlan[] { new(layout, zones ?? AllPublic) });

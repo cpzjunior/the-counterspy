@@ -8,14 +8,11 @@ namespace TheCounterspy.Core;
 /// </summary>
 public sealed record MissionRules
 {
-    /// <summary>Employees under suspicion (4 to 8).</summary>
-    public int Suspects { get; init; } = 5;
+    /// <summary>Papers to steal.</summary>
+    public int Papers { get; init; } = 3;
 
-    /// <summary>Honest clues (1 to 4).</summary>
-    public int TrueClues { get; init; } = 3;
-
-    /// <summary>Planted clues (0 or 1).</summary>
-    public int PlantedClues { get; init; }
+    /// <summary>Employees in the building, all of them possible witnesses.</summary>
+    public int Staff { get; init; } = 5;
 
     /// <summary>Guards on duty.</summary>
     public int Guards { get; init; } = 2;
@@ -29,14 +26,14 @@ public sealed record MissionRules
     /// <summary>Chance that an employee's next stroll goes to another floor.</summary>
     public float StaffRoamChance { get; init; } = 0.1f;
 
+    /// <summary>Seconds between the last paper and the moment the guards start to run.</summary>
+    public float HeadStartSeconds { get; init; } = 3f;
+
     /// <summary>True if the building is dark: the player sees little beyond the lights.</summary>
     public bool IsDark { get; init; }
 
-    /// <summary>True if the exposed spy runs for the street instead of giving up.</summary>
-    public bool SpyFlees { get; init; }
-
-    /// <summary>Wrong accusations that end the mission.</summary>
-    public int MaxWrongAccusations { get; init; } = 2;
+    /// <summary>True if the spy joins the lockdown and hunts the agent.</summary>
+    public bool SpyHunts { get; init; }
 
     /// <summary>Time to beat for the fast star.</summary>
     public float ParSeconds { get; init; } = 120f;

@@ -4,17 +4,14 @@ using TheCounterspy.Core.Building;
 namespace TheCounterspy.Core.People;
 
 /// <summary>
-/// Someone who works in the building, and therefore a suspect. Employees stroll between random
-/// points of their floor and stop for a while, showing their habit. The spy does exactly the
-/// same: only the clues give them away.
+/// Someone who works in the building. Employees stroll between random points of their floor and
+/// stop for a while. They do not mind strangers, but they do call a guard when they see somebody
+/// going through a desk. One of them is the spy, and nobody can tell from the outside.
 /// </summary>
 public sealed class Employee
 {
     /// <summary>Strolling speed, in pixels per second.</summary>
     public const float WalkSpeed = 48f;
-
-    /// <summary>Speed of an exposed spy running for the street.</summary>
-    public const float FleeSpeed = 140f;
 
     private readonly Random _random;
     private readonly float _roamChance;
@@ -22,7 +19,7 @@ public sealed class Employee
     private float _pause;
 
     /// <summary>Hires an employee.</summary>
-    /// <param name="name">First name, shown in the dossier.</param>
+    /// <param name="name">First name, shown when they call a guard.</param>
     /// <param name="traits">What they look like and do.</param>
     /// <param name="start">Where they start.</param>
     /// <param name="roamChance">Chance of picking another floor for the next stroll.</param>
@@ -48,23 +45,24 @@ public sealed class Employee
     public Walker Body { get; }
 
     /// <summary>True while standing still, which is when the habit shows.</summary>
-    public bool ShowsHabit => _pause > 0f && !IsFleeing && !IsArrested;
+    public bool ShowsHabit => _pause > 0f && !IsHunting;
 
-    /// <summary>True for an exposed spy running away.</summary>
-    public bool IsFleeing { get; private set; }
+    /// <summary>True once this is the spy hunting the agent; <see cref="SpyHunter"/> moves the body from then on.</summary>
+    public bool IsHunting { get; private set; }
 
-    /// <summary>True once the agent has caught the spy.</summary>
-    public bool IsArrested { get; private set; }
+    /// <summary>Seconds this person still looks shocked after seeing the agent snooping.</summary>
+    public float AlarmedLeft { get; private set; }
 
-    /// <summary>Starts running for the street.</summary>
-    public void Flee() => IsFleeing = true;
-
-    /// <summary>Ends the spy's career.</summary>
-    public void Arrest()
+    /// <summary>Stops to call a guard.</summary>
+    /// <param name="seconds">How long they stand there, which is also how long until they can call again.</param>
+    public void CallGuard(float seconds)
     {
-        IsFleeing = false;
-        IsArrested = true;
+        AlarmedLeft = seconds;
+        _pause = MathF.Max(_pause, seconds / 2f);
     }
+
+    /// <summary>Stops pretending to be an employee.</summary>
+    public void StartHunting() => IsHunting = true;
 
     /// <summary>One step of the routine.</summary>
     /// <param name="map">The building.</param>
@@ -72,18 +70,13 @@ public sealed class Employee
     /// <param name="deltaSeconds">Step duration.</param>
     public void Update(BuildingMap map, Navigator navigator, float deltaSeconds)
     {
+        if (IsHunting)
+        {
+            return;
+        }
+
         Body.Tick(deltaSeconds);
-        if (IsArrested)
-        {
-            return;
-        }
-
-        if (IsFleeing)
-        {
-            Body.GoTo(map, navigator, map.Exit, FleeSpeed, deltaSeconds);
-            return;
-        }
-
+        AlarmedLeft = MathF.Max(0f, AlarmedLeft - deltaSeconds);
         if (_pause > 0f)
         {
             _pause -= deltaSeconds;

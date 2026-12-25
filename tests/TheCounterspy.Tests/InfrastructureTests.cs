@@ -7,7 +7,6 @@ using TheCounterspy.Audio;
 using TheCounterspy.Core;
 using TheCounterspy.Core.Events;
 using TheCounterspy.Core.Building;
-using TheCounterspy.Core.Investigation;
 using TheCounterspy.Core.People;
 using TheCounterspy.Core.Contracts;
 using TheCounterspy.Localization;
@@ -98,9 +97,6 @@ public class LocalizationTests
 
         keys.AddRange(Enum.GetValues<Outfit>().SelectMany(outfit => new[] { $"outfit.{outfit}", $"outfit.{outfit}.help" }));
         keys.AddRange(Enum.GetValues<Zone>().Select(zone => $"zone.{zone}"));
-        keys.AddRange(Enum.GetValues<TraitKind>().Select(kind => $"traitKind.{kind}"));
-        keys.AddRange(Enum.GetValues<Trait>().SelectMany(trait => new[] { $"trait.{trait}", $"clue.{trait}" }));
-        keys.AddRange(Enum.GetValues<SuspectStatus>().Select(status => $"status.{status}"));
         keys.AddRange(Enum.GetValues<SuspicionReason>().Where(reason => reason != SuspicionReason.None).Select(reason => $"odd.{reason}"));
         keys.AddRange(Enum.GetValues<SpotKind>().Select(kind => $"prompt.{kind}"));
         keys.AddRange(Enum.GetValues<EndCause>().Select(cause => $"end.{cause}"));
@@ -140,7 +136,7 @@ public class LocalizationTests
         localizer.SetLanguage("pt-BR");
 
         Assert.Equal("Missão rápida", localizer.Get("menu.quickMission"));
-        Assert.Equal("Pistas 2/5", localizer.Format("dossier.clues", 2, 5));
+        Assert.Equal("Papéis: 2/5", localizer.Format("result.papers", 2, 5));
         Assert.Equal("Elige tu idioma", localizer.GetIn("es", "language.choose"));
     }
 
@@ -164,7 +160,7 @@ public class LocalizationTests
             var text = LoadLocalizer(language.Code);
             foreach (var contract in ContractCatalog.All)
             {
-                var goal = text.Format("briefing.goal", contract.Rules.Suspects, contract.Rules.TrueClues + contract.Rules.PlantedClues, ScreenDrawing.Clock(contract.Rules.ParSeconds));
+                var goal = text.Format("briefing.goal", contract.Rules.Papers, ScreenDrawing.Clock(contract.Rules.ParSeconds));
                 var helpLines = Lines(text.Get($"contract.{contract.Id}.help"), BriefingScene.HelpWidth, BriefingScene.HelpScale);
                 var goalLines = Lines(goal, BriefingScene.HelpWidth, BriefingScene.GoalScale);
 
@@ -193,7 +189,7 @@ public class LocalizationTests
     }
 
     [Fact]
-    public void Mission_bar_and_dossier_texts_fit_in_every_language()
+    public void Mission_bar_and_star_texts_fit_in_every_language()
     {
         foreach (var language in LanguageCatalog.All)
         {
@@ -204,8 +200,8 @@ public class LocalizationTests
                 Assert.True(shown.Length * UiCharacterWidth * scale <= width, $"{language.Code}: '{shown}' is too long.");
             }
 
-            Fits("objective.clues", MissionHud.ObjectiveWidth, MissionHud.ObjectiveScale, 5, 5);
-            foreach (var key in new[] { "objective.accuse", "objective.pursuit", "objective.leave" })
+            Fits("objective.papers", MissionHud.ObjectiveWidth, MissionHud.ObjectiveScale, 5, 5);
+            foreach (var key in new[] { "objective.vanish", "objective.watched", "objective.hunted", "objective.leave" })
             {
                 Fits(key, MissionHud.ObjectiveWidth, MissionHud.ObjectiveScale);
             }
@@ -222,11 +218,7 @@ public class LocalizationTests
                 Fits($"odd.{reason}", MissionHud.MeterWidth, MissionHud.SmallScale);
             }
 
-            foreach (var trait in Enum.GetValues<Trait>())
-            {
-                Fits($"trait.{trait}", DossierPanel.TraitWidth, DossierPanel.TraitScale);
-            }
-
+            Fits("hud.noise", MissionHud.NoiseWidth, MissionHud.NoiseScale, "R");
             foreach (var star in new[] { "result.star.done", "result.star.ghost", "result.star.fast" })
             {
                 Fits(star, ResultScene.StarSpacing, ResultScene.StarLabelScale);
@@ -294,7 +286,7 @@ public class JsonFileStoreTests : IDisposable
             Theme = ThemeId.Paper,
             VisualEffects = false,
         };
-        original.QuickMission.Suspects = 7;
+        original.QuickMission.Papers = 4;
         original.QuickMission.Guards = GuardLevel.Alert;
         original.QuickMission.Contract = ContractId.Bank;
         store.Save(original);
@@ -306,7 +298,7 @@ public class JsonFileStoreTests : IDisposable
         Assert.Equal(10, loaded.MusicVolume);
         Assert.Equal(ThemeId.Paper, loaded.Theme);
         Assert.False(loaded.VisualEffects);
-        Assert.Equal(7, loaded.QuickMission.Suspects);
+        Assert.Equal(4, loaded.QuickMission.Papers);
         Assert.Equal(GuardLevel.Alert, loaded.QuickMission.Guards);
         Assert.Equal(ContractId.Bank, loaded.QuickMission.Contract);
     }
@@ -326,14 +318,14 @@ public class JsonFileStoreTests : IDisposable
         Directory.CreateDirectory(_directory);
         File.WriteAllText(
             FilePath("settings.json"),
-            """{ "Language": "klingon", "MasterVolume": 400, "SfxVolume": -3, "QuickMission": { "Suspects": 99 } }""");
+            """{ "Language": "klingon", "MasterVolume": 400, "SfxVolume": -3, "QuickMission": { "Papers": 99 } }""");
 
         var settings = SettingsStore().Load();
 
         Assert.Null(settings.Language);
         Assert.Equal(100, settings.MasterVolume);
         Assert.Equal(0, settings.SfxVolume);
-        Assert.Equal(CaseFile.MaxSuspects, settings.QuickMission.Suspects);
+        Assert.Equal(QuickMissionSettings.MaxPapers, settings.QuickMission.Papers);
     }
 
     [Fact]
@@ -341,7 +333,7 @@ public class JsonFileStoreTests : IDisposable
     {
         var store = new JsonFileStore<CampaignProgress>(FilePath("campaign.json"), progress => progress.Sanitize());
         var campaign = new CampaignProgress();
-        campaign.Record(ContractId.Startup, new MissionResult(EndCause.Completed, 60f, 80f, 1, 0, 2, 2));
+        campaign.Record(ContractId.Startup, new MissionResult(EndCause.Completed, 60f, 80f, 1, 2, 2, "Ana"));
         campaign.SeenBriefings.Add(ContractId.Startup);
         store.Save(campaign);
 

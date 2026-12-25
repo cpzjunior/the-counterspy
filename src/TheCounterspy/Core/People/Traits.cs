@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace TheCounterspy.Core.People;
 
-/// <summary>The kinds of detail that tell people apart.</summary>
+/// <summary>The details that make each employee look and act like somebody.</summary>
 public enum TraitKind
 {
     /// <summary>Hair color.</summary>
@@ -78,7 +78,7 @@ public static class TraitCatalog
     /// <summary>Values each kind has.</summary>
     public const int ValuesPerKind = 4;
 
-    /// <summary>Every kind, in dossier order.</summary>
+    /// <summary>Every kind, in the order of <see cref="Trait"/>.</summary>
     public static IReadOnlyList<TraitKind> Kinds { get; } = Enum.GetValues<TraitKind>();
 
     /// <summary>Kind of a trait. The enum lists the values kind by kind, four each.</summary>
@@ -106,15 +106,5 @@ public sealed record TraitSet(Trait Hair, Trait Accessory, Trait Badge, Trait Ha
         TraitKind.Accessory => Accessory,
         TraitKind.Badge => Badge,
         _ => Habit,
-    };
-
-    /// <summary>A copy with one trait changed.</summary>
-    /// <param name="trait">The new trait; it replaces the one of the same kind.</param>
-    public TraitSet With(Trait trait) => TraitCatalog.KindOf(trait) switch
-    {
-        TraitKind.Hair => this with { Hair = trait },
-        TraitKind.Accessory => this with { Accessory = trait },
-        TraitKind.Badge => this with { Badge = trait },
-        _ => this with { Habit = trait },
     };
 }

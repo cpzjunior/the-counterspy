@@ -3,9 +3,9 @@
 
 # The Counterspy
 
-Alguém no prédio está vendendo segredos. Entre pela porta da frente, pegue a roupa certa
-emprestada, vasculhe as mesas, descubra quem é o espião e saia antes que os guardas descubram
-você. Um jogo 2D de furtividade e dedução feito com MonoGame (C#/.NET).
+Alguém no prédio está vendendo segredos, e a prova está no papel. Entre pela porta da frente, pegue
+cada página, suma quando o alarme tocar e leve o nome ao contratante. Um jogo 2D de furtividade
+feito com MonoGame (C#/.NET).
 
 Este é um **jogo didático**, construído com a skill
 [create-didactic-monogame](https://github.com/cpzjunior/skills/tree/main/game-development/create-didactic-monogame):
@@ -14,24 +14,23 @@ ele foi feito assim.
 
 ## Recursos
 
-- **Um mistério diferente a cada vez:** o espião, os suspeitos e as pistas são sorteados de
-  novo em cada missão, e as provas sempre apontam para exatamente uma pessoa.
-- **Um dossiê que mostra o raciocínio:** traços que combinam com uma pista ficam verdes, e
-  contradições, vermelhas. A leitura para o relógio.
-- **Disfarces com um preço:** faxineiro, funcionário de escritório, técnico ou guarda. Cada um
-  abre algumas áreas e tem a sua fraqueza.
-- **Furtividade justa:** você sempre vê o que os guardas veem, e a barra no topo diz *por que*
-  você parece suspeito.
-- **Guardas que só sabem o que viram:** eles correm até o último lugar onde viram você,
-  procuram e desistem. Portas bloqueiam a visão, armários escondem, e guardas nunca usam o
-  elevador.
+- **Pressão que só aumenta:** cada papel deixa os guardas mais rápidos e atentos, e o último fecha
+  o prédio. Aí você se esconde, ou é pego.
+- **Ferramentas, não armas:** barulho atrai guardas, um interruptor os cega, armários escondem, e o
+  elevador é o único lugar que eles nunca usam.
+- **Disfarces que ganham tempo:** faxineiro, funcionário de escritório, técnico ou guarda. Funcionam
+  de longe; de perto, todo guarda começa a desconfiar.
+- **Testemunhas:** funcionários que veem você mexendo em uma mesa chamam a segurança.
+- **Furtividade justa:** você sempre vê o que os guardas veem, e a barra no topo diz *por que* você
+  parece suspeito. Os guardas só sabem o que viram: correm até o último lugar onde viram você.
 - **Seis contratos, seis novidades:** a startup (o básico), a agência (disfarces), o banco
-  (elevadores), o laboratório (câmeras), a torre (provas plantadas) e o quartel-general
-  (escuridão e um espião que foge).
-- **Estrelas:** cumprir o contrato, não deixar rastro e bater o tempo-alvo. Estrelas abrem
+  (elevadores e um cofre), o laboratório (câmeras, cegas no escuro), a torre (cofres barulhentos) e
+  o quartel-general (escuridão e um espião que caça você).
+
+- **Estrelas:** cumprir o contrato, não disparar alarme antes do último papel e bater o tempo-alvo. Estrelas abrem
   novos contratos.
-- **Missão rápida:** qualquer prédio liberado, com os guardas, os suspeitos, a pista plantada e
-  as luzes do seu jeito.
+- **Missão rápida:** qualquer prédio liberado, com os guardas, o número de papéis e as luzes do seu
+  jeito.
 - **Opções:** 5 idiomas (English, Português, Español, Italiano, Deutsch); três volumes; tela
   cheia; 4 temas de cores; um botão para os efeitos de movimento. Teclado e controle funcionam
   ao mesmo tempo.
@@ -43,17 +42,25 @@ ele foi feito assim.
 <table>
 <tr>
 <td align="center"><img src="docs/media/images/main-menu.png" alt="Menu principal"><br><sub>Menu principal</sub></td>
-<td align="center"><img src="docs/media/images/mission-agency.png" alt="A agência: um guarda vem dar uma olhada"><br><sub>A agência: um guarda vem dar uma olhada</sub></td>
+<td align="center"><img src="docs/media/images/mission-agency.png" alt="A agência durante o cerco: esconda-se até desistirem"><br><sub>A agência durante o cerco: esconda-se até desistirem</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/images/dossier-tower.png" alt="O dossiê: uma destas pistas é mentira"><br><sub>O dossiê: uma destas pistas é mentira</sub></td>
+<td align="center"><img src="docs/media/images/mission-tower.png" alt="A torre: um cofre leva tempo e faz cliques"><br><sub>A torre: um cofre leva tempo e faz cliques</sub></td>
 <td align="center"><img src="docs/media/images/mission-laboratory.png" alt="O laboratório: câmeras varrem o chão"><br><sub>O laboratório: câmeras varrem o chão</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/images/mission-headquarters.png" alt="O quartel-general: as lanternas entregam os guardas"><br><sub>O quartel-general: as lanternas entregam os guardas</sub></td>
+<td align="center"><img src="docs/media/images/mission-headquarters.png" alt="O quartel-general: o espião para de fingir"><br><sub>O quartel-general: o espião para de fingir</sub></td>
 <td align="center"><img src="docs/media/images/campaign.png" alt="Contratos e estrelas"><br><sub>Contratos e estrelas</sub></td>
 </tr>
 </table>
+
+## Vídeos
+
+Gravações sem som, feitas com F3:
+
+- [A startup: serviço limpo, três estrelas](docs/media/videos/video-20261225-003000.mp4) (1:12)
+- [A agência: uma testemunha chama a segurança](docs/media/videos/video-20261225-003119.mp4) (0:39)
+- [O banco: capturado durante o cerco](docs/media/videos/video-20261225-003214.mp4) (1:53)
 
 ## Requisitos
 
@@ -77,19 +84,19 @@ O primeiro build restaura as ferramentas de conteúdo do MonoGame
 | Andar | A/D ou setas para os lados | Analógico esquerdo ou direcional |
 | Correr | Shift | RB ou RT |
 | Escada (aperte), elevador (segure) | W/S ou setas para cima e para baixo | Analógico esquerdo ou direcional |
-| Vasculhar, esconder-se, trocar de roupa | E ou Espaço | A |
-| Acusar o suspeito ao seu lado | F | X |
-| Dossiê | Tab ou Q | Y |
+| Vasculhar, esconder-se, trocar de roupa, luzes | E ou Espaço | A |
+| Fazer barulho | R | B |
 | Pausa | Esc ou P | Start |
 | Menus | Setas, Enter, Esc (ou o mouse) | Direcional, A, B |
 | Tela cheia | F11 ou Alt+Enter | — |
 | Captura de tela | F2 | — |
 | Gravar vídeo (precisa do ffmpeg) | F3 | — |
 
-1. **Vasculhe** as mesas com o sinal amarelo. Algumas guardam uma pista sobre o espião.
-2. **Observe** os funcionários: passe perto deles, e os detalhes vão para o dossiê.
-3. **Acuse** quando restar um só suspeito. Uma acusação errada dispara o alarme.
-4. **Saia** pela porta verde do térreo.
+1. **Vasculhe** as mesas com o sinal amarelo, longe dos olhares. Algumas guardam um papel.
+2. **Sinta a pressão:** depois de cada papel, os guardas andam mais rápido e enxergam mais longe.
+3. **Suma** depois do último. Você tem alguns segundos; então os guardas caçam você, e um deles
+   vigia a saída.
+4. **Saia** pela porta verde quando o caminho estiver livre, ou libere-o com um barulho.
 
 A faixa sob cada teto mostra quem pode estar na sala: cinza para todos, verde para escritório e
 faxina, azul para técnicos, vermelha só para a segurança.
@@ -102,9 +109,9 @@ explorar os últimos contratos.
 | Capítulo | O que você vai aprender |
 |---|---|
 | [1. Arquitetura](docs/01-architecture/README.pt-BR.md) | Camadas, a regra "o Core não conhece o MonoGame", padrões, sistemas de coordenadas |
-| [2. Furtividade e navegação](docs/02-stealth-and-navigation/README.pt-BR.md) | Loop do jogo, rotas por escadas, linha de visão, suspeita, comportamento dos guardas, elevadores |
-| [3. Receitas](docs/03-how-to/README.pt-BR.md) | Adicionar tela, texto, idioma, contrato, disfarce, traço, guarda, som; capturar tela e vídeo; publicar |
-| [4. Investigação e contratos](docs/04-investigation-and-contracts/README.pt-BR.md) | Gerar mistérios com solução, provas plantadas, estrelas, equilíbrio por simulação |
+| [2. Furtividade e navegação](docs/02-stealth-and-navigation/README.pt-BR.md) | Loop do jogo, rotas por escadas, linha de visão, suspeita, luz e barulho, guardas, o cerco |
+| [3. Receitas](docs/03-how-to/README.pt-BR.md) | Adicionar tela, texto, idioma, contrato, disfarce, guarda, som; capturar tela e vídeo; publicar |
+| [4. Contratos e equilíbrio](docs/04-contracts-and-balance/README.pt-BR.md) | Uma ideia nova por contrato, tensão crescente, estrelas, equilíbrio por simulação |
 | [5. Áudio](docs/05-audio/README.pt-BR.md) | Como sons e música são sintetizados sem arquivos |
 
 Regras garantidas pelo build: avisos são erros, sem usings implícitos, tipos de referência

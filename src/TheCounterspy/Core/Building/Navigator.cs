@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TheCounterspy.Core.Building;
 
@@ -16,8 +17,8 @@ public readonly record struct RouteStep(float X, int StairDirection, float Dista
 /// is answered by trying each pair of landings.
 /// </summary>
 /// <remarks>
-/// Elevators are left out on purpose: guards and employees use the stairs, which makes the
-/// elevator the agent's way to shake them off.
+/// Elevators are normally left out on purpose: guards and employees use the stairs, which makes
+/// the elevator the agent's way to shake them off. Only the spy's routes include them.
 /// </remarks>
 public sealed class Navigator
 {
@@ -31,10 +32,11 @@ public sealed class Navigator
 
     /// <summary>Prepares the routes of a building.</summary>
     /// <param name="map">The building.</param>
-    public Navigator(BuildingMap map)
+    /// <param name="withElevators">True to use elevators like another flight of stairs.</param>
+    public Navigator(BuildingMap map, bool withElevators = false)
     {
         _map = map;
-        _landings = map.Stairs;
+        _landings = withElevators ? map.Stairs.Concat(map.ElevatorStops).ToList() : map.Stairs;
         var count = _landings.Count;
         _distance = new float[count, count];
         _next = new int[count, count];

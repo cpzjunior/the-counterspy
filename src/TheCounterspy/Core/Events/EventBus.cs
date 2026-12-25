@@ -6,7 +6,7 @@ namespace TheCounterspy.Core.Events;
 /// <summary>
 /// Minimal synchronous publish/subscribe. Publishers (the mission) don't know who listens
 /// (audio, effects, HUD...), which keeps systems decoupled: adding a new reaction to a
-/// "clue found" never requires touching the mission code.
+/// "paper taken" never requires touching the mission code.
 /// </summary>
 public interface IEventBus
 {

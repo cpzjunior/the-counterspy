@@ -11,11 +11,11 @@ namespace TheCounterspy.Core.Simulation;
 /// <param name="Bot">Bot profile name.</param>
 /// <param name="Runs">Missions simulated.</param>
 /// <param name="CompletionRate">Fraction completed (0 to 1).</param>
-/// <param name="GhostRate">Fraction completed without alarms or mistakes.</param>
+/// <param name="GhostRate">Fraction completed without an early alarm.</param>
 /// <param name="FastRate">Fraction completed under the par time.</param>
 /// <param name="AverageSeconds">Average length of the completed missions.</param>
 /// <param name="Captured">Missions that ended in capture.</param>
-/// <param name="SpyEscaped">Missions where the spy got away.</param>
+/// <param name="CaughtBySpy">Missions where the spy caught the agent.</param>
 /// <param name="TimedOut">Missions stopped at the time limit.</param>
 public sealed record BalanceReport(
     ContractId Contract,
@@ -26,7 +26,7 @@ public sealed record BalanceReport(
     double FastRate,
     double AverageSeconds,
     int Captured,
-    int SpyEscaped,
+    int CaughtBySpy,
     int TimedOut);
 
 /// <summary>
@@ -77,7 +77,7 @@ public static class BalanceSimulator
             completed.Count(result => result.FastStar) / (double)runs,
             completed.Count == 0 ? 0 : completed.Average(result => result.Seconds),
             finished.Count(result => result.Cause == EndCause.Captured),
-            finished.Count(result => result.Cause == EndCause.SpyEscaped),
+            finished.Count(result => result.Cause == EndCause.CaughtBySpy),
             results.Count(result => result is null));
     }
 }

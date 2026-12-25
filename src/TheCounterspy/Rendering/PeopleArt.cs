@@ -15,8 +15,8 @@ namespace TheCounterspy.Rendering;
 public sealed record PersonLook(Color Coat, Color Trousers, Color Hair, Color Skin, Trait? Accessory = null, Color? Badge = null, Color? Cap = null);
 
 /// <summary>
-/// Draws people out of rectangles and circles. Suspects must be recognizable at a glance, so
-/// each trait has its own shape or color.
+/// Draws people out of rectangles and circles. Guards, employees and the agent must be told
+/// apart at a glance, so each outfit and trait has its own shape or color.
 /// </summary>
 public static class PeopleArt
 {
@@ -34,7 +34,7 @@ public static class PeopleArt
     };
 
     /// <summary>Look of an employee.</summary>
-    /// <param name="index">Position in the dossier; gives everybody their own clothes.</param>
+    /// <param name="index">Position in the staff list; gives everybody their own clothes.</param>
     /// <param name="traits">Their traits.</param>
     public static PersonLook Employee(int index, TraitSet traits) => new(
         Coats[index % Coats.Length],

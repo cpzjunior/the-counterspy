@@ -18,6 +18,9 @@ public enum GuardState
 
     /// <summary>Lost the agent: looking around the last known place.</summary>
     Search,
+
+    /// <summary>Watching the exit during a lockdown.</summary>
+    Guarding,
 }
 
 /// <summary>
@@ -32,11 +35,16 @@ public sealed class Guard
     /// <summary>During a chase, a guard also notices the agent behind them at this distance.</summary>
     public const float ChaseAwareness = 90f;
 
+    /// <summary>How far a guard sees into a dark room.</summary>
+    public const float DarkSightRange = 70f;
+
     private readonly Random _random;
     private Place _target;
     private float _timer;
     private bool _hasTurned;
     private float _startledLeft;
+    private float _postLeft;
+    private Place _post;
 
     /// <summary>Puts a guard on duty.</summary>
     /// <param name="profile">How they move and see.</param>
@@ -53,6 +61,18 @@ public sealed class Guard
 
     /// <summary>How the guard moves and sees.</summary>
     public GuardProfile Profile { get; }
+
+    /// <summary>Papers already stolen, from 0 to 2: each one makes the guard sharper.</summary>
+    public int Pressure { get; set; }
+
+    /// <summary>Places the guard will still run to after losing the agent.</summary>
+    public int Sweeps { get; set; }
+
+    /// <summary>How far the guard sees now.</summary>
+    public float SightRange => Pressure >= 2 ? Profile.SightRange * 1.25f : Profile.SightRange;
+
+    /// <summary>True while the guard has orders to watch the exit, even if a noise lured them away.</summary>
+    public bool HasPost => _postLeft > 0f;
 
     /// <summary>Place and movement.</summary>
     public Walker Body { get; }
@@ -73,15 +93,21 @@ public sealed class Guard
     /// <param name="map">The building.</param>
     /// <param name="doorIsOpen">State of each door.</param>
     /// <param name="place">Where to look.</param>
-    public bool CanSee(BuildingMap map, IReadOnlyList<bool> doorIsOpen, Place place)
+    /// <param name="isDark">True if the light is off there.</param>
+    public bool CanSee(BuildingMap map, IReadOnlyList<bool> doorIsOpen, Place place, bool isDark = false)
     {
         if (Body.IsOnStairs || place.Floor != Body.Place.Floor)
         {
             return false;
         }
 
+        if (isDark && MathF.Abs(place.X - Body.Place.X) > DarkSightRange)
+        {
+            return false;
+        }
+
         var ahead = (place.X - Body.Place.X) * Body.Facing;
-        var inFront = ahead >= 0f && ahead <= Profile.SightRange;
+        var inFront = ahead >= 0f && ahead <= SightRange;
         var closeInChase = State is GuardState.Chase or GuardState.Search && MathF.Abs(ahead) <= ChaseAwareness;
         return (inFront || closeInChase) && map.IsClear(place.Floor, Body.Place.X, place.X, doorIsOpen);
     }
@@ -113,6 +139,16 @@ public sealed class Guard
         _target = lastSeen;
     }
 
+    /// <summary>Runs to a place and watches it. The order expires, so an exit is never blocked for good.</summary>
+    /// <param name="place">What to watch.</param>
+    /// <param name="seconds">How long the order lasts, counting from now.</param>
+    public void Post(Place place, float seconds)
+    {
+        State = GuardState.Guarding;
+        _post = place;
+        _postLeft = seconds;
+    }
+
     /// <summary>One step of the guard's current activity.</summary>
     /// <param name="map">The building.</param>
     /// <param name="navigator">Its routes.</param>
@@ -120,8 +156,20 @@ public sealed class Guard
     public void Update(BuildingMap map, Navigator navigator, float deltaSeconds)
     {
         Body.Tick(deltaSeconds);
+        _postLeft = MathF.Max(0f, _postLeft - deltaSeconds);
         switch (State)
         {
+            case GuardState.Guarding:
+                if (_postLeft <= 0f)
+                {
+                    LookAround(GuardState.Patrol, RestSeconds);
+                }
+                else if (Body.GoTo(map, navigator, _post, Profile.RunSpeed, deltaSeconds))
+                {
+                    Body.Facing = _post.X < BuildingMap.Width / 2f ? 1 : -1;
+                }
+
+                break;
             case GuardState.Chase:
                 if (_startledLeft > 0f)
                 {
@@ -134,9 +182,9 @@ public sealed class Guard
 
                 break;
             case GuardState.Investigate:
-                if (Body.GoTo(map, navigator, _target, Profile.WalkSpeed, deltaSeconds))
+                if (Body.GoTo(map, navigator, _target, WalkSpeed, deltaSeconds))
                 {
-                    LookAround(GuardState.Patrol, Profile.PauseSeconds);
+                    LookAround(GuardState.Patrol, RestSeconds);
                 }
 
                 break;
@@ -146,16 +194,25 @@ public sealed class Guard
             default:
                 if (_timer > 0f)
                 {
-                    Wait(map, deltaSeconds, Profile.PauseSeconds);
+                    Wait(map, deltaSeconds, RestSeconds);
                 }
-                else if (Body.GoTo(map, navigator, _target, Profile.WalkSpeed, deltaSeconds))
+                else if (Body.GoTo(map, navigator, _target, WalkSpeed, deltaSeconds))
                 {
-                    LookAround(GuardState.Patrol, Profile.PauseSeconds);
+                    LookAround(GuardState.Patrol, RestSeconds);
                 }
 
                 break;
         }
     }
+
+    /// <summary>Patrol speed: brisker once something is missing.</summary>
+    private float WalkSpeed => Pressure >= 1 ? Profile.WalkSpeed * 1.25f : Profile.WalkSpeed;
+
+    /// <summary>Rest between two legs of the patrol: shorter once something is missing.</summary>
+    private float RestSeconds => Pressure >= 1 ? Profile.PauseSeconds * 0.6f : Profile.PauseSeconds;
+
+    /// <summary>Chance of patrolling another floor: nobody stays put after the second paper.</summary>
+    private float RoamChance => Pressure >= 2 ? MathF.Max(0.4f, Profile.RoamChance) : Profile.RoamChance;
 
     private void LookAround(GuardState state, float seconds)
     {
@@ -178,15 +235,24 @@ public sealed class Guard
         if (_timer <= 0f)
         {
             _timer = 0f;
-            State = GuardState.Patrol;
-            _target = PickPatrolPoint(map);
+            if (State == GuardState.Search && Sweeps > 0)
+            {
+                // During a lockdown the guards run through the building instead of giving up.
+                Sweeps--;
+                State = GuardState.Chase;
+                _target = PickPatrolPoint(map, 1f);
+                return;
+            }
+
+            State = HasPost ? GuardState.Guarding : GuardState.Patrol;
+            _target = PickPatrolPoint(map, RoamChance);
         }
     }
 
-    private Place PickPatrolPoint(BuildingMap map)
+    private Place PickPatrolPoint(BuildingMap map, float roamChance)
     {
         var around = Body.Place;
-        if (map.Stairs.Count > 0 && _random.NextDouble() < Profile.RoamChance)
+        if (map.Stairs.Count > 0 && _random.NextDouble() < roamChance)
         {
             around = map.Stairs[_random.Next(map.Stairs.Count)];
         }

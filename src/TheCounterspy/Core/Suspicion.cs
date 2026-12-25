@@ -24,6 +24,9 @@ public enum SuspicionReason
 
     /// <summary>A real guard looks closely at somebody in a guard uniform.</summary>
     Impostor,
+
+    /// <summary>A guard is close enough to doubt any disguise.</summary>
+    CloseLook,
 }
 
 /// <summary>What the agent is doing, as an onlooker would describe it.</summary>
@@ -55,6 +58,9 @@ public static class SuspicionRules
     /// <summary>Distance at which a guard sees through a guard uniform.</summary>
     public const float ImpostorDistance = 60f;
 
+    /// <summary>Distance at which a guard starts to doubt any outfit: a disguise only buys time.</summary>
+    public const float CloseLookDistance = 90f;
+
     /// <summary>The oddest thing about the agent, and how fast it raises suspicion.</summary>
     /// <param name="conduct">What the agent is doing.</param>
     /// <param name="distanceToGuard">Distance to the guard watching, or null for a camera.</param>
@@ -79,6 +85,7 @@ public static class SuspicionRules
         Consider(conduct.IsTampering, SuspicionReason.Tampering, 50f * profile.TamperFactor);
         Consider(conduct.IsRunning, SuspicionReason.Running, 28f);
         Consider(profile.KnownToGuards && distanceToGuard <= ImpostorDistance, SuspicionReason.Impostor, 34f);
+        Consider(distanceToGuard <= CloseLookDistance, SuspicionReason.CloseLook, 22f);
         return (reason, rate);
     }
 

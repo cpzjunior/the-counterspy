@@ -58,7 +58,7 @@ documentation in English and Brazilian Portuguese.
   there and run `dotnet run scripts/generate-texts.cs`; do not edit the JSON files by hand.
 * Texts must use Latin-1 characters only (the range included in the fonts) and stay short,
   because buttons and menu rows have fixed widths.
-* Story texts (briefings, epilogues, guard lines and clues) are part of the game: a new one needs
+* Story texts (briefings, epilogues and guard lines) are part of the game: a new one needs
   every language too.
 * A documentation change should reach every language. If you cannot translate it, change
   the English version and say so in the pull request.

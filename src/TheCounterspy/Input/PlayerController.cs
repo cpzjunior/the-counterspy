@@ -44,7 +44,7 @@ public sealed class PlayerController : IAgentController
 
         var run = _input.IsDown(Keys.LeftShift) || _input.IsDown(Keys.RightShift)
             || _input.IsDown(Buttons.RightShoulder) || _input.IsDown(Buttons.RightTrigger);
-        return new AgentCommand(move, run, (int)vertical, _input.Interact, _input.Accuse);
+        return new AgentCommand(move, run, (int)vertical, _input.Interact, _input.Noise);
     }
 
     private float Axis(Keys low, Keys lowAlternative, Buttons lowButton, Keys high, Keys highAlternative, Buttons highButton)

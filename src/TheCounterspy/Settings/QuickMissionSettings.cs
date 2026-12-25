@@ -1,7 +1,6 @@
 using System;
 using TheCounterspy.Core;
 using TheCounterspy.Core.Contracts;
-using TheCounterspy.Core.Investigation;
 using TheCounterspy.Core.People;
 
 namespace TheCounterspy.Settings;
@@ -31,11 +30,14 @@ public sealed class QuickMissionSettings
     /// <summary>How sharp the guards are.</summary>
     public GuardLevel Guards { get; set; } = GuardLevel.Normal;
 
-    /// <summary>Number of suspects.</summary>
-    public int Suspects { get; set; } = 5;
+    /// <summary>Fewest papers of a quick mission.</summary>
+    public const int MinPapers = 2;
 
-    /// <summary>True if one of the clues is a lie.</summary>
-    public bool PlantedClue { get; set; }
+    /// <summary>Most papers of a quick mission.</summary>
+    public const int MaxPapers = 4;
+
+    /// <summary>Papers to steal.</summary>
+    public int Papers { get; set; } = 3;
 
     /// <summary>True to turn the lights off.</summary>
     public bool IsDark { get; set; }
@@ -47,8 +49,7 @@ public sealed class QuickMissionSettings
         var rules = contract.Rules;
         return rules with
         {
-            Suspects = Suspects,
-            PlantedClues = PlantedClue ? 1 : 0,
+            Papers = Papers,
             IsDark = IsDark,
             GuardKind = Guards switch
             {
@@ -70,6 +71,6 @@ public sealed class QuickMissionSettings
     {
         Contract = Enum.IsDefined(Contract) ? Contract : ContractId.Startup;
         Guards = Enum.IsDefined(Guards) ? Guards : GuardLevel.Normal;
-        Suspects = Math.Clamp(Suspects, CaseFile.MinSuspects, CaseFile.MaxSuspects);
+        Papers = Math.Clamp(Papers, MinPapers, MaxPapers);
     }
 }

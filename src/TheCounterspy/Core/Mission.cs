@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using TheCounterspy.Core.Building;
 using TheCounterspy.Core.Events;
-using TheCounterspy.Core.Investigation;
 using TheCounterspy.Core.People;
 
 namespace TheCounterspy.Core;
@@ -11,13 +10,10 @@ namespace TheCounterspy.Core;
 /// <summary>Where a mission is.</summary>
 public enum MissionPhase
 {
-    /// <summary>Looking for the spy.</summary>
-    Investigating,
+    /// <summary>Looking for the papers.</summary>
+    Stealing,
 
-    /// <summary>The spy is running for the street and must be caught.</summary>
-    Pursuit,
-
-    /// <summary>The spy was exposed: get out.</summary>
+    /// <summary>Every paper is in the agent's pocket: get out.</summary>
     Leaving,
 
     /// <summary>Finished, one way or another.</summary>
@@ -26,8 +22,8 @@ public enum MissionPhase
 
 /// <summary>
 /// One mission from the street door and back: movement, elevators, doors, searching, disguises,
-/// suspicion, chases and the accusation. It knows nothing about screens or sound; it publishes
-/// events and lets others react.
+/// light, noise, witnesses, suspicion and the lockdown after the last paper. It knows nothing
+/// about screens or sound; it publishes events and lets others react.
 /// </summary>
 /// <remarks>
 /// Everything random comes from the seed, so the same seed and the same commands always play
@@ -41,26 +37,23 @@ public sealed class Mission
     /// <summary>How close to a spot, landing or elevator the agent must be to use it.</summary>
     public const float ReachDistance = 22f;
 
-    /// <summary>How close to a suspect the agent must be to accuse them.</summary>
-    public const float AccuseDistance = 46f;
-
     /// <summary>Distance at which a guard grabs the agent.</summary>
     public const float CaptureDistance = 24f;
-
-    /// <summary>Distance at which the agent can make out a suspect's details.</summary>
-    public const float ObserveDistance = 140f;
-
-    /// <summary>Seconds near a suspect until they are written into the dossier.</summary>
-    public const float ObserveSeconds = 1f;
 
     /// <summary>Seconds to search a desk.</summary>
     public const float SearchSeconds = 2f;
 
+    /// <summary>Seconds to open a safe. The progress stays if the agent has to stop.</summary>
+    public const float CrackSeconds = 5f;
+
+    /// <summary>Seconds between two clicks of a safe being opened.</summary>
+    public const float SafeClickSeconds = 1.5f;
+
+    /// <summary>How far the clicks of a safe carry.</summary>
+    public const float SafeNoiseDistance = 240f;
+
     /// <summary>Seconds to change clothes.</summary>
     public const float ChangeSeconds = 1.5f;
-
-    /// <summary>Seconds to confront a suspect.</summary>
-    public const float AccuseSeconds = 0.9f;
 
     /// <summary>Seconds an outfit stays wanted after an alarm. Changing clothes ends it at once.</summary>
     public const float WantedSeconds = 20f;
@@ -68,26 +61,51 @@ public sealed class Mission
     /// <summary>Suspicion left when the guards give up a chase.</summary>
     public const float SuspicionAfterAlarm = 40f;
 
-    /// <summary>Seconds the fleeing spy's smoke bomb stops the agent.</summary>
-    public const float DazeSeconds = 0.6f;
+    /// <summary>Seconds a guard watches the exit during a lockdown.</summary>
+    public const float ExitWatchSeconds = 30f;
 
+    /// <summary>How far a noise carries along a floor. Doors do not stop it.</summary>
+    public const float NoiseDistance = 380f;
+
+    /// <summary>Seconds between two noises.</summary>
+    public const float NoiseCooldownSeconds = 4f;
+
+    /// <summary>Distance at which an employee notices somebody snooping.</summary>
+    public const float WitnessDistance = 160f;
+
+    /// <summary>The same distance when the agent wears office clothes, which look the part.</summary>
+    public const float WitnessDistanceOffice = 80f;
+
+    /// <summary>Seconds of snooping in view until an employee calls a guard.</summary>
+    public const float WitnessSeconds = 0.6f;
+
+    /// <summary>Seconds until a guard is sent to turn a light back on.</summary>
+    public const float DarkSeconds = 8f;
+
+    private const int LockdownSweeps = 2;
+    private const float WitnessRestSeconds = 8f;
+    private const float ExitPostDistance = 70f;
     private const float DoorOpenDistance = 32f;
-    private const float ArrestDistance = 28f;
     private const float CameraAlertDistance = 500f;
 
     private readonly IEventBus _events;
     private readonly bool[] _doorIsOpen;
-    private readonly float[] _observing;
+    private readonly float[] _witnessing;
+    private readonly HashSet<Spot> _papers = new();
     private readonly HashSet<Spot> _searched = new();
-    private readonly Dictionary<Spot, Clue> _clues = new();
+    private readonly Dictionary<Spot, float> _safeProgress = new();
+    private readonly Dictionary<Spot, float> _lightsOff = new();
     private readonly List<Elevator> _elevators = new();
+    private readonly Random _random;
+    private readonly int _spyIndex;
+    private Navigator? _spyNavigator;
     private Spot? _actionSpot;
-    private int _accused;
+    private float _untilClick;
+    private Place _lastDesk;
     private bool _verticalReleased = true;
     private float _sinceOddLook = float.MaxValue;
     private bool _incident;
     private int _alarms;
-    private int _wrongAccusations;
 
     /// <summary>Sets up a mission.</summary>
     /// <param name="map">The building.</param>
@@ -102,28 +120,18 @@ public sealed class Mission
         Navigator = new Navigator(map);
         var random = new Random(seed);
 
-        Case = CaseFile.Create(rules.Suspects, rules.TrueClues, rules.PlantedClues, random);
-        Dossier = new Dossier(Case);
+        _random = random;
         Agent = new Agent(map.Exit);
         _doorIsOpen = new bool[map.Doors.Count];
-        _observing = new float[rules.Suspects];
+        _witnessing = new float[rules.Staff];
+        HidePapers(random);
 
-        var desks = CaseFile.Shuffled(map.SpotsOf(SpotKind.Desk), random);
-        if (desks.Count < Case.Clues.Count)
-        {
-            throw new ArgumentException($"The building has {desks.Count} desks for {Case.Clues.Count} clues.", nameof(map));
-        }
-
-        for (var i = 0; i < Case.Clues.Count; i++)
-        {
-            _clues[desks[i]] = Case.Clues[i];
-        }
-
-        var starts = CaseFile.Shuffled(map.StaffStarts, random);
-        Staff = Enumerable.Range(0, rules.Suspects)
-            .Select(i => new Employee(Case.SuspectNames[i], Case.Suspects[i], starts[i % starts.Count], rules.StaffRoamChance, random))
+        var starts = StaffRoster.Shuffled(map.StaffStarts, random);
+        Staff = StaffRoster.Draw(rules.Staff, random)
+            .Select((person, i) => new Employee(person.Name, person.Traits, starts[i % starts.Count], rules.StaffRoamChance, random))
             .ToArray();
-        Guards = CaseFile.Shuffled(map.GuardStarts, random)
+        _spyIndex = random.Next(Staff.Count);
+        Guards = StaffRoster.Shuffled(map.GuardStarts, random)
             .Take(rules.Guards)
             .Select(start => new Guard(GuardCatalog.Get(rules.GuardKind), start, random))
             .ToArray();
@@ -144,16 +152,16 @@ public sealed class Mission
     /// <summary>The numbers of this mission.</summary>
     public MissionRules Rules { get; }
 
-    /// <summary>The truth about the case. The screen and the bots must not peek; see <see cref="Dossier"/>.</summary>
-    public CaseFile Case { get; }
+    /// <summary>Papers stolen so far.</summary>
+    public int PapersTaken { get; private set; }
 
-    /// <summary>What the agent has learned.</summary>
-    public Dossier Dossier { get; }
+    /// <summary>The spy, once they stop pretending; null before that and in most contracts.</summary>
+    public SpyHunter? Hunter { get; private set; }
 
     /// <summary>The player's character.</summary>
     public Agent Agent { get; }
 
-    /// <summary>The suspects, in the order of the dossier.</summary>
+    /// <summary>The employees.</summary>
     public IReadOnlyList<Employee> Staff { get; }
 
     /// <summary>The guards.</summary>
@@ -183,14 +191,86 @@ public sealed class Mission
     /// <summary>True while guards are chasing or searching.</summary>
     public bool IsAlarm { get; private set; }
 
-    /// <summary>Wrong accusations that may still happen before the mission fails.</summary>
-    public int MistakesLeft => Rules.MaxWrongAccusations - _wrongAccusations;
+    /// <summary>Seconds left of the head start of the lockdown; 0 otherwise.</summary>
+    public float HeadStartLeft { get; private set; }
+
+    /// <summary>Seconds until the agent can make another noise.</summary>
+    public float NoiseCooldownLeft { get; private set; }
+
+    /// <summary>True while a guard has orders to watch the exit.</summary>
+    public bool IsExitWatched => Guards.Any(guard => guard.HasPost);
+
+    /// <summary>The rooms whose light is off, as their switches.</summary>
+    public IEnumerable<Spot> DarkRooms => _lightsOff.Keys;
 
     /// <summary>How it ended; null until then.</summary>
     public MissionResult? Result { get; private set; }
 
-    /// <summary>True if a desk was already searched.</summary>
-    /// <param name="spot">The desk.</param>
+    /// <summary>True if the light is off at a place.</summary>
+    /// <param name="place">Where.</param>
+    public bool IsDark(Place place)
+    {
+        foreach (var spot in _lightsOff.Keys)
+        {
+            if (spot.Place.Floor == place.Floor)
+            {
+                var (left, right) = Map.RoomAt(spot.Place);
+                if (place.X >= left && place.X <= right)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Where the view of a guard ends: a wall, a closed door, their range, or the dark.</summary>
+    /// <param name="guard">The guard.</param>
+    public float SightEndOf(Guard guard)
+    {
+        var place = guard.Body.Place;
+        var end = Map.SightEnd(place, guard.Body.Facing, guard.SightRange, _doorIsOpen);
+        if (_lightsOff.Count == 0)
+        {
+            return end;
+        }
+
+        const float sample = 10f;
+        for (var distance = Guard.DarkSightRange; distance < MathF.Abs(end - place.X); distance += sample)
+        {
+            var x = place.X + guard.Body.Facing * distance;
+            if (IsDark(place with { X = x }))
+            {
+                return x;
+            }
+        }
+
+        return end;
+    }
+
+    /// <summary>True if an employee would notice the agent snooping right now.</summary>
+    /// <param name="index">Which employee.</param>
+    public bool IsWitness(int index)
+    {
+        var body = Staff[index].Body;
+        var place = Agent.Body.Place;
+        var ahead = (place.X - body.Place.X) * body.Facing;
+        var reach = IsDark(place) ? Guard.DarkSightRange
+            : Agent.Outfit == Outfit.Office ? WitnessDistanceOffice : WitnessDistance;
+        return Agent.IsVisible
+            && !body.IsOnStairs
+            && body.Place.Floor == place.Floor
+            && ahead >= 0f && ahead <= reach
+            && Map.IsClear(place.Floor, body.Place.X, place.X, _doorIsOpen);
+    }
+
+    /// <summary>How far a safe is open, from 0 to 1.</summary>
+    /// <param name="safe">The safe.</param>
+    public float SafeProgress(Spot safe) => _safeProgress.GetValueOrDefault(safe);
+
+    /// <summary>True if a desk was already searched, or a safe emptied.</summary>
+    /// <param name="spot">The desk or safe.</param>
     public bool IsSearched(Spot spot) => _searched.Contains(spot);
 
     /// <summary>The spot the agent could use now, or null.</summary>
@@ -199,33 +279,6 @@ public sealed class Mission
         : Map.Spots
             .Where(spot => spot.Place.Floor == Agent.Body.Place.Floor && MathF.Abs(spot.Place.X - Agent.Body.Place.X) <= ReachDistance && IsUseful(spot))
             .MinBy(spot => MathF.Abs(spot.Place.X - Agent.Body.Place.X));
-
-    /// <summary>The suspect the agent could accuse now, or null.</summary>
-    public int? SuspectInReach
-    {
-        get
-        {
-            if (!Agent.IsVisible || Phase != MissionPhase.Investigating)
-            {
-                return null;
-            }
-
-            int? nearest = null;
-            var best = AccuseDistance;
-            for (var i = 0; i < Staff.Count; i++)
-            {
-                var body = Staff[i].Body;
-                var distance = MathF.Abs(body.Place.X - Agent.Body.Place.X);
-                if (!body.IsOnStairs && body.Place.Floor == Agent.Body.Place.Floor && distance <= best)
-                {
-                    best = distance;
-                    nearest = i;
-                }
-            }
-
-            return nearest;
-        }
-    }
 
     /// <summary>Advances the mission one step.</summary>
     /// <param name="deltaSeconds">Step duration; capped at <see cref="MaxStepSeconds"/>.</param>
@@ -257,8 +310,10 @@ public sealed class Mission
             camera.Update(dt);
         }
 
+        UpdateHunter(dt);
+        UpdateLights(dt);
         UpdateSuspicion(dt);
-        UpdateObservation(dt);
+        UpdateWitnesses(dt);
         CheckEndings();
     }
 
@@ -289,14 +344,14 @@ public sealed class Mission
         var body = Agent.Body;
         body.Tick(dt);
         Agent.WantedLeft = MathF.Max(0f, Agent.WantedLeft - dt);
-        Agent.DazedLeft = MathF.Max(0f, Agent.DazedLeft - dt);
+        NoiseCooldownLeft = MathF.Max(0f, NoiseCooldownLeft - dt);
         Agent.IsRunning = false;
         if (command.Vertical == 0)
         {
             _verticalReleased = true;
         }
 
-        if (body.IsOnStairs || Agent.DazedLeft > 0f || Agent.Riding is { IsMoving: true })
+        if (body.IsOnStairs || Agent.Riding is { IsMoving: true })
         {
             return;
         }
@@ -309,6 +364,11 @@ public sealed class Mission
             }
 
             return;
+        }
+
+        if (command.Noise && NoiseCooldownLeft <= 0f)
+        {
+            MakeNoise();
         }
 
         if (command.Move != 0f)
@@ -331,13 +391,7 @@ public sealed class Mission
             return;
         }
 
-        if (command.Accuse && SuspectInReach is { } suspect)
-        {
-            StartAction(AgentAction.Accusing, null);
-            _accused = suspect;
-            body.Facing = Staff[suspect].Body.Place.X < body.Place.X ? -1 : 1;
-        }
-        else if (command.Interact && Agent.Action == AgentAction.None && SpotInReach is { } spot)
+        if (command.Interact && Agent.Action == AgentAction.None && SpotInReach is { } spot)
         {
             Use(spot);
         }
@@ -398,8 +452,16 @@ public sealed class Mission
             case SpotKind.Desk:
                 StartAction(AgentAction.Searching, spot);
                 break;
+            case SpotKind.Safe:
+                StartAction(AgentAction.Cracking, spot);
+                Agent.ActionProgress = SafeProgress(spot);
+                _untilClick = SafeClickSeconds;
+                break;
             case SpotKind.Rack:
                 StartAction(AgentAction.Changing, spot);
+                break;
+            case SpotKind.Switch:
+                SwitchLight(spot);
                 break;
             default:
                 CancelAction();
@@ -412,6 +474,7 @@ public sealed class Mission
                     guard.KnowsHidingPlace = true;
                 }
 
+                Hunter?.WatchHiding(spot.Place);
                 _events.Publish(new HidingChanged(true, spot.Place));
                 break;
         }
@@ -439,18 +502,23 @@ public sealed class Mission
             return;
         }
 
-        if (Agent.Action == AgentAction.Accusing && SuspectInReach is null)
-        {
-            CancelAction();
-            return;
-        }
-
         Agent.ActionProgress += dt / Agent.Action switch
         {
             AgentAction.Searching => SearchSeconds,
             AgentAction.Changing => ChangeSeconds,
-            _ => AccuseSeconds,
+            _ => CrackSeconds,
         };
+        if (Agent.Action == AgentAction.Cracking)
+        {
+            _safeProgress[_actionSpot!] = Agent.ActionProgress;
+            _untilClick -= dt;
+            if (_untilClick <= 0f)
+            {
+                _untilClick = SafeClickSeconds;
+                Alert(Agent.Body.Place, SafeNoiseDistance, isSafe: true);
+            }
+        }
+
         if (Agent.ActionProgress < 1f)
         {
             return;
@@ -460,69 +528,200 @@ public sealed class Mission
         CancelAction();
         switch (action)
         {
-            case AgentAction.Searching:
-                FinishSearch(spot!);
-                break;
             case AgentAction.Changing:
                 Agent.Outfit = spot!.Outfit;
                 Agent.WantedLeft = 0f;
                 _events.Publish(new OutfitChanged(spot.Outfit, spot.Place));
                 break;
             default:
-                Accuse(_accused);
+                FinishSearch(spot!);
                 break;
         }
     }
 
-    private void FinishSearch(Spot desk)
+    /// <summary>Puts the papers in the building: the fixed ones first, the rest at random.</summary>
+    private void HidePapers(Random random)
     {
-        _searched.Add(desk);
-        if (_clues.TryGetValue(desk, out var clue))
+        var spots = Map.PaperSpots.ToList();
+        if (spots.Count < Rules.Papers)
         {
-            Dossier.Add(clue);
-            _events.Publish(new ClueFound(clue.Trait, desk.Place, Dossier.Found.Count, Dossier.TotalClues));
+            throw new ArgumentException($"The building has {spots.Count} desks and safes for {Rules.Papers} papers.");
         }
-        else
+
+        foreach (var spot in StaffRoster.Shuffled(spots, random).OrderByDescending(spot => spot.AlwaysHasPaper).Take(Rules.Papers))
         {
-            _events.Publish(new SearchedNothing(desk.Place));
+            _papers.Add(spot);
         }
     }
 
-    private void Accuse(int index)
+    private void FinishSearch(Spot spot)
     {
-        if (index == Case.SpyIndex)
+        _searched.Add(spot);
+        if (!_papers.Contains(spot))
         {
-            if (Rules.SpyFlees)
+            _events.Publish(new SearchedNothing(spot.Place));
+            return;
+        }
+
+        PapersTaken++;
+        _lastDesk = spot.Place;
+        TakePaper(spot.Place);
+    }
+
+    /// <summary>Each paper raises the pressure; the last one locks the building down.</summary>
+    private void TakePaper(Place place)
+    {
+        foreach (var guard in Guards)
+        {
+            guard.Pressure = Math.Min(2, PapersTaken);
+        }
+
+        _events.Publish(new PaperTaken(place, PapersTaken, Rules.Papers));
+        if (PapersTaken < Rules.Papers)
+        {
+            return;
+        }
+
+        // The agent planned for everything but this, so it does not count as an alarm.
+        Phase = MissionPhase.Leaving;
+        IsAlarm = true;
+        Suspicion = SuspicionRules.AlarmLevel;
+        Agent.WantedLeft = WantedSeconds;
+        HeadStartLeft = Rules.HeadStartSeconds;
+        _events.Publish(new LockdownStarted(Rules.HeadStartSeconds));
+    }
+
+    /// <summary>The head start is over: one guard runs to the exit and the rest to the empty desk.</summary>
+    private void LockDown()
+    {
+        // A lone guard has no time to stand at the exit.
+        var watcher = Guards.Count > 1 ? Guards.MinBy(guard => Navigator.Distance(guard.Body.Place, Map.Exit)) : null;
+        var inside = Map.Exit.X < BuildingMap.Width / 2f ? ExitPostDistance : -ExitPostDistance;
+        foreach (var guard in Guards)
+        {
+            if (guard == watcher)
             {
-                Phase = MissionPhase.Pursuit;
-                Agent.DazedLeft = DazeSeconds;
-                Staff[index].Flee();
-                _events.Publish(new SpyFled(index));
+                guard.Post(Map.Exit with { X = Map.Exit.X + inside }, ExitWatchSeconds);
             }
             else
             {
-                Expose(index);
+                guard.Sweeps = LockdownSweeps;
+                guard.Chase(_lastDesk);
             }
-
-            return;
         }
 
-        _wrongAccusations++;
-        _events.Publish(new AccusedInnocent(index, MistakesLeft));
-        if (MistakesLeft <= 0)
+        if (Rules.SpyHunts)
         {
-            End(EndCause.CoverBlown);
-            return;
+            RevealSpy();
         }
-
-        RaiseAlarm();
     }
 
-    private void Expose(int index)
+    /// <summary>The spy knew all along, and now drops the act.</summary>
+    private void RevealSpy()
     {
-        Staff[index].Arrest();
-        Phase = MissionPhase.Leaving;
-        _events.Publish(new SpyExposed(index));
+        _spyNavigator = new Navigator(Map, withElevators: true);
+        Staff[_spyIndex].StartHunting();
+        Hunter = new SpyHunter(Staff[_spyIndex].Body, _lastDesk, _random);
+        _events.Publish(new SpyRevealed(_spyIndex));
+    }
+
+    private void UpdateHunter(float dt)
+    {
+        if (Hunter is null)
+        {
+            return;
+        }
+
+        var before = Hunter.Body.Place;
+        Hunter.Update(Map, _spyNavigator!, _doorIsOpen, Agent, IsDark(Agent.Body.Place), dt);
+        var after = Hunter.Body.Place;
+        if (after.Floor != before.Floor && Agent.Riding is null)
+        {
+            // The car goes along, so the player sees which way the spy went.
+            _elevators.Find(car => MathF.Abs(car.X - after.X) < 1f)?.Send(after.Floor);
+        }
+    }
+
+    private void MakeNoise()
+    {
+        NoiseCooldownLeft = NoiseCooldownSeconds;
+        Alert(Agent.Body.Place, NoiseDistance, isSafe: false);
+    }
+
+    /// <summary>Everybody who hears a noise comes to look.</summary>
+    private void Alert(Place place, float distance, bool isSafe)
+    {
+        _events.Publish(new NoiseMade(place, isSafe));
+        bool Hears(Walker body) => !body.IsOnStairs && body.Place.Floor == place.Floor && MathF.Abs(body.Place.X - place.X) <= distance;
+        foreach (var guard in Guards.Where(guard => Hears(guard.Body)))
+        {
+            guard.Investigate(place);
+        }
+
+        if (Hunter is not null && Hears(Hunter.Body))
+        {
+            Hunter.Hear(place);
+        }
+    }
+
+    private void SwitchLight(Spot spot)
+    {
+        var isOn = _lightsOff.Remove(spot);
+        if (!isOn)
+        {
+            _lightsOff[spot] = DarkSeconds;
+        }
+
+        _events.Publish(new LightChanged(spot.Place, isOn));
+    }
+
+    /// <summary>A dark room does not go unnoticed: after a while the nearest free guard comes to the switch.</summary>
+    private void UpdateLights(float dt)
+    {
+        foreach (var spot in _lightsOff.Keys.ToArray())
+        {
+            if (Guards.Any(guard => guard.State != GuardState.Chase && IsTouching(guard.Body, spot.Place, ReachDistance)))
+            {
+                SwitchLight(spot);
+                continue;
+            }
+
+            _lightsOff[spot] -= dt;
+            if (_lightsOff[spot] > 0f)
+            {
+                continue;
+            }
+
+            _lightsOff[spot] = DarkSeconds;
+            Guards.Where(guard => guard.State is GuardState.Patrol or GuardState.Investigate)
+                .MinBy(guard => Navigator.Distance(guard.Body.Place, spot.Place))
+                ?.Investigate(spot.Place);
+        }
+    }
+
+    private void UpdateWitnesses(float dt)
+    {
+        var isSnooping = Agent.Action != AgentAction.None;
+        for (var i = 0; i < Staff.Count; i++)
+        {
+            if (!isSnooping || Staff[i].AlarmedLeft > 0f || !IsWitness(i))
+            {
+                _witnessing[i] = 0f;
+                continue;
+            }
+
+            _witnessing[i] += dt;
+            if (_witnessing[i] < WitnessSeconds)
+            {
+                continue;
+            }
+
+            Staff[i].CallGuard(WitnessRestSeconds);
+            Guards.Where(guard => guard.State is GuardState.Patrol or GuardState.Investigate)
+                .MinBy(guard => Navigator.Distance(guard.Body.Place, Agent.Body.Place))
+                ?.Investigate(Agent.Body.Place);
+            _events.Publish(new WitnessCalled(i));
+        }
     }
 
     /// <summary>Doors open for whoever is next to them and close behind them.</summary>
@@ -547,14 +746,15 @@ public sealed class Mission
             Agent.Outfit,
             Map.ZoneAt(place),
             Agent.WantedLeft > 0f,
-            Agent.IsRunning && Agent.Body.IsMoving && Phase != MissionPhase.Pursuit,
-            Agent.Action is AgentAction.Searching or AgentAction.Changing);
+            Agent.IsRunning && Agent.Body.IsMoving,
+            Agent.Action != AgentAction.None);
 
+        var isDark = IsDark(place);
         var reason = SuspicionReason.None;
         var gain = 0f;
         foreach (var guard in Guards)
         {
-            guard.SeesAgent = Agent.IsVisible && guard.CanSee(Map, _doorIsOpen, place);
+            guard.SeesAgent = Agent.IsVisible && guard.CanSee(Map, _doorIsOpen, place, isDark);
             if (!guard.SeesAgent)
             {
                 continue;
@@ -562,12 +762,12 @@ public sealed class Mission
 
             var distance = MathF.Abs(guard.Body.Place.X - place.X);
             var (why, rate) = SuspicionRules.Judge(conduct, distance);
-            Notice(why, rate * SuspicionRules.DistanceFactor(distance, guard.Profile.SightRange));
+            Notice(why, rate * SuspicionRules.DistanceFactor(distance, guard.SightRange));
         }
 
         foreach (var camera in Cameras)
         {
-            if (Agent.IsVisible && camera.Covers(place) && Map.IsClear(place.Floor, camera.Place.X, place.X, _doorIsOpen))
+            if (Agent.IsVisible && !isDark && camera.Covers(place) && Map.IsClear(place.Floor, camera.Place.X, place.X, _doorIsOpen))
             {
                 var (why, rate) = SuspicionRules.Judge(conduct, null);
                 Notice(why, rate);
@@ -586,7 +786,7 @@ public sealed class Mission
         OddThing = reason;
         if (IsAlarm)
         {
-            UpdateAlarm();
+            UpdateAlarm(dt);
             return;
         }
 
@@ -628,7 +828,8 @@ public sealed class Mission
         var place = Agent.Body.Place;
         if (!IsAlarm)
         {
-            _alarms++;
+            // Only the alarms before the last paper cost the star: the last one is unavoidable.
+            _alarms += Phase == MissionPhase.Leaving ? 0 : 1;
             _events.Publish(new AlarmRaised(place));
         }
 
@@ -647,11 +848,22 @@ public sealed class Mission
         }
     }
 
-    private void UpdateAlarm()
+    private void UpdateAlarm(float dt)
     {
+        if (HeadStartLeft > 0f)
+        {
+            HeadStartLeft = MathF.Max(0f, HeadStartLeft - dt);
+            if (HeadStartLeft <= 0f)
+            {
+                LockDown();
+            }
+
+            return;
+        }
+
         Agent.WantedLeft = Agent.WantedLeft > 0f ? WantedSeconds : 0f;
         var place = Agent.Body.Place;
-        var onCamera = Agent.IsVisible && Cameras.Any(camera => camera.Covers(place) && Map.IsClear(place.Floor, camera.Place.X, place.X, _doorIsOpen));
+        var onCamera = Agent.IsVisible && !IsDark(place) && Cameras.Any(camera => camera.Covers(place) && Map.IsClear(place.Floor, camera.Place.X, place.X, _doorIsOpen));
         foreach (var guard in Guards)
         {
             var hunting = guard.State is GuardState.Chase or GuardState.Search;
@@ -674,31 +886,6 @@ public sealed class Mission
         }
     }
 
-    private void UpdateObservation(float dt)
-    {
-        var place = Agent.Body.Place;
-        for (var i = 0; i < Staff.Count; i++)
-        {
-            var body = Staff[i].Body;
-            var near = Agent.IsVisible
-                && !body.IsOnStairs
-                && body.Place.Floor == place.Floor
-                && MathF.Abs(body.Place.X - place.X) <= ObserveDistance
-                && Map.IsClear(place.Floor, place.X, body.Place.X, _doorIsOpen);
-            if (!near || Dossier.IsObserved(i))
-            {
-                continue;
-            }
-
-            _observing[i] += dt;
-            if (_observing[i] >= ObserveSeconds)
-            {
-                Dossier.Observe(i);
-                _events.Publish(new SuspectObserved(i));
-            }
-        }
-    }
-
     private void CheckEndings()
     {
         if (Phase == MissionPhase.Over)
@@ -718,17 +905,11 @@ public sealed class Mission
             }
         }
 
-        if (Phase == MissionPhase.Pursuit)
+        if (Hunter is not null
+            && (Hunter.SeesAgent || (Hunter.KnowsHidingPlace && Agent.HidingIn is not null))
+            && IsTouching(Hunter.Body, place, CaptureDistance))
         {
-            var spy = Staff[Case.SpyIndex].Body;
-            if (Agent.IsVisible && Agent.DazedLeft <= 0f && IsTouching(spy, place, ArrestDistance))
-            {
-                Expose(Case.SpyIndex);
-            }
-            else if (IsTouching(spy, Map.Exit, ReachDistance))
-            {
-                End(EndCause.SpyEscaped);
-            }
+            End(EndCause.CaughtBySpy);
         }
         else if (Phase == MissionPhase.Leaving && Agent.IsVisible && IsTouching(Agent.Body, Map.Exit, ReachDistance))
         {
@@ -741,7 +922,7 @@ public sealed class Mission
 
     private bool IsUseful(Spot spot) => spot.Kind switch
     {
-        SpotKind.Desk => !_searched.Contains(spot),
+        SpotKind.Desk or SpotKind.Safe => !_searched.Contains(spot),
         SpotKind.Rack => Agent.Outfit != spot.Outfit || Agent.WantedLeft > 0f,
         _ => true,
     };
@@ -754,7 +935,7 @@ public sealed class Mission
         }
 
         Phase = MissionPhase.Over;
-        Result = new MissionResult(cause, ElapsedSeconds, Rules.ParSeconds, _alarms, _wrongAccusations, Dossier.Found.Count, Dossier.TotalClues);
+        Result = new MissionResult(cause, ElapsedSeconds, Rules.ParSeconds, _alarms, PapersTaken, Rules.Papers, Staff[_spyIndex].Name);
         _events.Publish(new MissionEnded(Result));
     }
 }

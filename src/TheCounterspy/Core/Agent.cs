@@ -15,8 +15,8 @@ public enum AgentAction
     /// <summary>Putting on a disguise.</summary>
     Changing,
 
-    /// <summary>Confronting a suspect.</summary>
-    Accusing,
+    /// <summary>Opening a safe.</summary>
+    Cracking,
 }
 
 /// <summary>The player's character. The mission changes it; everybody else only reads.</summary>
@@ -58,9 +58,6 @@ public sealed class Agent
 
     /// <summary>Progress of <see cref="Action"/>, from 0 to 1.</summary>
     public float ActionProgress { get; internal set; }
-
-    /// <summary>Seconds the agent is still dazed (smoke bomb) and cannot move.</summary>
-    public float DazedLeft { get; internal set; }
 
     /// <summary>True if anybody could see the agent: not in a locker, on the stairs or in a moving elevator.</summary>
     public bool IsVisible => HidingIn is null && !Body.IsOnStairs && Riding is not { IsMoving: true };
