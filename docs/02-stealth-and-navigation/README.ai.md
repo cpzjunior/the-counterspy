@@ -1,0 +1,15 @@
+The game runs a fixed 60 Hz step; `Mission.Update` caps the step at 1/20 s and processes elevators, agent, employees, doors, guards, cameras, suspicion, observation and endings, in that order, so guards look through doors that opened in the same step.
+
+Movement: `Walker` holds a `Place`, a facing and a stairs timer (1 s per flight, out of sight, one flight per key press). The agent walks at 105 px/s and runs at 185; guards walk at 50 to 66 and run at 130 to 170; employees stroll at 48; a fleeing spy runs at 140. Elevators (`Elevator`, 1.25 floors per second) are called and ridden by holding up or down; the rider is invisible while the car moves; orders are ignored while it is moving.
+
+Navigation: `Navigator` builds a graph of stair landings (same walkable span: distance; same column on neighboring floors: 110 px), runs Floyd-Warshall once per building and answers `NextStep(from, to)` with the position to walk to and the stair direction. Elevators are excluded so that guards and employees never use them, which makes them the agent's escape route.
+
+Sight: `Guard.CanSee` checks the floor, facing, range (Rookie 200, Officer 240, Veteran 270 px) and `BuildingMap.IsClear` (walls and closed doors). During a chase or search guards also notice the agent within 90 px behind them. Doors open for anyone within 32 px. Cone drawing uses `BuildingMap.SightEnd`, so what is drawn matches what is checked. Cameras (`SecurityCamera`) sweep 130 px to each side with a 55 px half-width over 7 s.
+
+Suspicion (`SuspicionRules`, pure): Tampering 50/s times the outfit factor, Trespassing 44/s, Wanted 40/s, Impostor 34/s (guard uniform within 60 px of a guard, never on camera), Running 28/s. Only the highest reason of the surest witness counts, so one message can explain it. Multipliers: distance factor from 1.4 to 0.6 across the sight range (1 for cameras) and `MissionRules.SuspicionFactor`. Thresholds: 45 makes watching guards investigate, 100 raises the alarm. Decay is 14/s after 1 s without odd looks. After an alarm suspicion is 40.
+
+Outfits: Visitor (Public, factor 1), Cleaner (Public, Office, 0.8), Office (Public, Office, 0), Technician (Public, Office, Tech, 0.5), Guard (all, 0.5, known to guards). An alarm marks the outfit as wanted for 20 s, refreshed while the alarm lasts; changing clothes clears it.
+
+Guards: Patrol (random far point on the span, pause, turn halfway; roam chance to other floors), Investigate, Chase (toward the last seen place, not the agent), Search (4 s). An alarm sends every guard who sees the agent plus the nearest one. Fairness: guards run slower than the agent (tested), are startled for 0.8 to 1.6 s before chasing, and lose an agent who hides or changes outfit unseen; hiding in view of a chasing guard fails (`KnowsHidingPlace`). Capture distance is 24 px.
+
+Darkness (`MissionRules.IsDark`) only limits the player: `Renderer.DrawDarkness` erases light spots (agent 125 px, exit, elevators, guards) and flashlight beams from a dark overlay; guards see as usual. The bot also ignores darkness.
