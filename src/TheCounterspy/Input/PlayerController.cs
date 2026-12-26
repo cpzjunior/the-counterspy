@@ -6,7 +6,7 @@ using TheCounterspy.Core.Controllers;
 namespace TheCounterspy.Input;
 
 /// <summary>
-/// The player's controller. Keyboard and gamepad work at the same time: whichever is used
+/// The player's controller. Keyboard, gamepad and touch work at the same time: whichever is used
 /// moves the agent, so a gamepad plugged in halfway through a mission just works.
 /// </summary>
 public sealed class PlayerController : IAgentController
@@ -25,9 +25,18 @@ public sealed class PlayerController : IAgentController
         _input = input;
     }
 
+    /// <summary>The fingers, whose stick is also drawn.</summary>
+    public AgentTouch Touch { get; } = new();
+
     /// <inheritdoc />
     public AgentCommand GetCommand(Mission mission, float deltaSeconds)
     {
+        var touch = Touch.Read(_input.Touches, deltaSeconds);
+        if (_input.UsingTouch)
+        {
+            return touch;
+        }
+
         var move = Axis(Keys.Left, Keys.A, Buttons.DPadLeft, Keys.Right, Keys.D, Buttons.DPadRight);
         var vertical = Axis(Keys.Down, Keys.S, Buttons.DPadDown, Keys.Up, Keys.W, Buttons.DPadUp);
         var stick = _input.Pad.ThumbSticks.Left;

@@ -29,6 +29,7 @@ one guard, and the balance simulation plays thousands of missions in seconds.
 | `Scenes/` | One class per screen, plus the status bar |
 | `Rendering/` | Virtual screen, building and people drawn with shapes, palettes, frame capture |
 | `Input/`, `UI/`, `Audio/`, `Localization/`, `Settings/` | Devices, menus, synthesized sound, translations, saves |
+| `Platform/` | What changes between desktop, browser and Android |
 | `CounterspyGame.cs` | The composition root: creates every service once and wires them |
 
 ## Two worlds of coordinates
@@ -41,6 +42,24 @@ Core never talks about pixels on the screen. A `Place` is a floor and a horizont
 stands at `700 - 2 x 120 = 460`, so the place above is drawn at (340, 460). In a three-floor
 building the floors are 150 px tall, and the same place moves to (340, 400) without a single
 rule noticing.
+
+## One game, several platforms
+
+`Platform/IGamePlatform.cs` lists everything that changes between systems: where the saves go,
+whether the game can quit, whether it runs in a window, whether a finger is the usual control.
+Scenes ask it questions ("can I quit?") and never check which system they run on.
+
+| Project | Platform class | Saves | Left out |
+|---|---|---|---|
+| `src/TheCounterspy` | `DesktopPlatform` | Files | — |
+| `src/TheCounterspy.Web` | `WebPlatform` | The browser's `localStorage` | Captures, "Quit" |
+| `src/TheCounterspy.Android` | `AndroidPlatform` | Files of the app | Captures, window options |
+
+The web and Android projects include the source files of the desktop project, instead of
+referencing a library, because each one compiles against a different MonoGame package.
+
+Touch enters at the same place as the other devices: `AgentTouch` turns fingers into an `AgentCommand` and
+knows nothing about buildings. `PlayerController` hands it over while a finger is the device in use.
 
 ## Patterns, and why they are here
 

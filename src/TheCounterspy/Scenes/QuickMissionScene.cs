@@ -45,7 +45,7 @@ public sealed class QuickMissionScene : Scene
         };
         _helpKeys = new[] { "quick.contract.help", "quick.guards.help", "quick.papers.help", "quick.dark.help", "quick.start.help", "quick.back.help" };
 
-        _menu = new Menu { Top = 130f, Width = 960f, RowHeight = 54f, TextScale = 0.85f, OnBack = GoBack };
+        _menu = new Menu { Top = 130f, Width = services.Input.UsingTouch ? TouchLayout.MenuRoom : 960f, RowHeight = 54f, TextScale = 0.85f, OnBack = GoBack };
         foreach (var row in _rows)
         {
             _menu.Add(row);
@@ -68,7 +68,7 @@ public sealed class QuickMissionScene : Scene
         ScreenDrawing.DrawTitle(renderer, Text.Get("quick.title"), 36f);
         _menu.Draw(renderer);
         renderer.DrawWrapped(renderer.UiFont, Text.Get(_helpKeys[_menu.SelectedIndex]), 640f, 580f, 1000f, renderer.Theme.TextDim, 0.68f);
-        ScreenDrawing.DrawFooter(renderer, Text.Get("menu.hint"));
+        ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));
     }
 
     /// <summary>Applies a change and saves it, so the choices survive a restart.</summary>

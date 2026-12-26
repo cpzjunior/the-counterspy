@@ -7,7 +7,6 @@ using TheCounterspy.Audio;
 using TheCounterspy.Core;
 using TheCounterspy.Core.Building;
 using TheCounterspy.Core.Contracts;
-using TheCounterspy.Core.Controllers;
 using TheCounterspy.Core.Events;
 using TheCounterspy.Core.People;
 using TheCounterspy.Input;
@@ -49,7 +48,7 @@ public sealed class MissionScene : Scene
     private readonly Mission _mission;
     private readonly BuildingLayout _layout;
     private readonly BuildingPalette _palette;
-    private readonly IAgentController _controller;
+    private readonly PlayerController _controller;
     private readonly Menu _pauseMenu;
     private readonly MissionEffects _effects = new();
     private readonly Random _barkRandom = new();
@@ -190,11 +189,9 @@ public sealed class MissionScene : Scene
         }
 
         _time += dt;
-        if (_result is null && Input.Pause)
+        if (_result is null && (Input.Pause || PauseButtonTapped()))
         {
-            _paused = true;
-            _pauseMenu.Select(0);
-            Services.Audio.Play(SoundCue.MenuBack);
+            Pause();
             return;
         }
 
@@ -245,7 +242,8 @@ public sealed class MissionScene : Scene
         DrawPrompt(renderer);
         _effects.DrawTexts(renderer);
         DrawLockdown(renderer);
-        MissionHud.Draw(renderer, Text, _mission, _setup.Contract, _time, Input.PrefersGamePad ? "B" : "R");
+        MissionHud.Draw(renderer, Text, _mission, _setup.Contract, _time, Input.UsingTouch ? null : Input.PrefersGamePad ? "B" : "R");
+        DrawTouchControls(renderer);
         DrawMessages(renderer);
         DrawDebugHint(renderer);
 
@@ -256,6 +254,42 @@ public sealed class MissionScene : Scene
             renderer.FillRect(340f, 280f, 600f, 260f, renderer.Theme.Panel);
             _pauseMenu.Draw(renderer);
         }
+    }
+
+    /// <summary>Opens the pause menu, unless the mission is over or already paused.</summary>
+    public void Pause()
+    {
+        if (_paused || _result is not null)
+        {
+            return;
+        }
+
+        _paused = true;
+        _pauseMenu.Select(0);
+        Services.Audio.Play(SoundCue.MenuBack);
+    }
+
+    /// <summary>True on the frame a finger taps the pause button.</summary>
+    private bool PauseButtonTapped() => Input.Touches.Any(touch => touch.Started && TouchLayout.IsOnPause(touch.Position));
+
+    /// <summary>The pause button and, only while a finger is down, the stick: the building needs all the room.</summary>
+    private void DrawTouchControls(Renderer renderer)
+    {
+        if (!Input.UsingTouch)
+        {
+            return;
+        }
+
+        if (!_paused && _controller.Touch.Stick is { IsHeld: true } stick)
+        {
+            renderer.DrawRing(stick.Center, TouchStick.Radius, 4f, Color.White * 0.25f);
+            renderer.FillCircle(stick.Finger, 24f, Color.White * 0.25f);
+        }
+
+        var theme = renderer.Theme;
+        renderer.FillCircle(TouchLayout.Pause, TouchLayout.PauseRadius, theme.Line);
+        renderer.FillRect(TouchLayout.Pause.X - 10f, TouchLayout.Pause.Y - 11f, 7f, 22f, theme.Text);
+        renderer.FillRect(TouchLayout.Pause.X + 3f, TouchLayout.Pause.Y - 11f, 7f, 22f, theme.Text);
     }
 
     private void Listen<TEvent>(Action<TEvent> handler) => _subscriptions.Add(_events.Subscribe(handler));
@@ -424,7 +458,7 @@ public sealed class MissionScene : Scene
             return;
         }
 
-        var (interact, up, down) = Input.PrefersGamePad ? ("A", "+", "+") : ("E", "W", "S");
+        var (interact, up, down) = Input.UsingTouch ? (Text.Get("prompt.tap"), "", "") : Input.PrefersGamePad ? ("A", "+", "+") : ("E", "W", "S");
         var prompts = new List<string>();
         var here = _mission.Agent.Body.Place;
         if (_mission.Agent.HidingIn is not null)
@@ -438,11 +472,11 @@ public sealed class MissionScene : Scene
 
         if (_mission.Elevators.Any(car => MathF.Abs(car.X - here.X) <= Mission.ReachDistance && here.Floor >= car.Lowest && here.Floor <= car.Highest))
         {
-            prompts.Add(Text.Format("prompt.elevator", up, down));
+            prompts.Add(string.Format(Text.Culture, Services.Hint("prompt.elevator"), up, down));
         }
         else if (_mission.Map.Stairs.Any(landing => landing.Floor == here.Floor && MathF.Abs(landing.X - here.X) <= Mission.ReachDistance))
         {
-            prompts.Add(Text.Format("prompt.stairs", up, down));
+            prompts.Add(string.Format(Text.Culture, Services.Hint("prompt.stairs"), up, down));
         }
 
         var y = AgentScreen().Y - 108f;

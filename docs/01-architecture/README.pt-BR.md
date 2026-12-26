@@ -29,6 +29,7 @@ guarda, e a simulação de equilíbrio joga milhares de missões em segundos.
 | `Scenes/` | Uma classe por tela, mais a barra de status |
 | `Rendering/` | Tela virtual, prédio e pessoas desenhados com formas, paletas, captura de quadros |
 | `Input/`, `UI/`, `Audio/`, `Localization/`, `Settings/` | Dispositivos, menus, som sintetizado, traduções, saves |
+| `Platform/` | O que muda entre desktop, navegador e Android |
 | `CounterspyGame.cs` | A raiz de composição: cria cada serviço uma vez e liga todos |
 
 ## Dois mundos de coordenadas
@@ -41,6 +42,24 @@ O Core nunca fala em pixels da tela. Um `Place` é um andar e uma posição hori
 `700 - 2 x 120 = 460`, então o lugar acima é desenhado em (340, 460). Em um prédio de três
 andares, cada andar tem 150 px, e o mesmo lugar vai para (340, 400) sem que nenhuma regra
 perceba.
+
+## Um jogo, várias plataformas
+
+`Platform/IGamePlatform.cs` lista tudo o que muda entre os sistemas: onde ficam os saves, se o
+jogo pode fechar, se ele roda em uma janela, se o dedo é o controle habitual. As cenas fazem
+perguntas ("posso sair?") e nunca verificam em que sistema estão.
+
+| Projeto | Classe de plataforma | Saves | Fica de fora |
+|---|---|---|---|
+| `src/TheCounterspy` | `DesktopPlatform` | Arquivos | — |
+| `src/TheCounterspy.Web` | `WebPlatform` | `localStorage` do navegador | Capturas, "Sair" |
+| `src/TheCounterspy.Android` | `AndroidPlatform` | Arquivos do aplicativo | Capturas, opções de janela |
+
+Os projetos web e Android incluem os arquivos do projeto de desktop, em vez de referenciar uma
+biblioteca, porque cada um compila com um pacote diferente do MonoGame.
+
+O toque entra no mesmo lugar dos outros dispositivos: `AgentTouch` transforma dedos em um `AgentCommand` e
+não sabe nada de prédios. `PlayerController` o repassa enquanto o dedo é o dispositivo em uso.
 
 ## Padrões, e por que estão aqui
 

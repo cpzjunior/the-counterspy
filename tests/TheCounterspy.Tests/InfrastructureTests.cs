@@ -184,6 +184,7 @@ public class LocalizationTests
                 var characters = text.Get($"contract.{contract.Id}").Length + text.Format(CampaignScene.StarsKey("campaign.needs", contract.StarsToUnlock), contract.StarsToUnlock).Length;
 
                 Assert.True(characters * UiCharacterWidth * CampaignScene.RowTextScale <= room, $"{language.Code}: the row of {contract.Id} is too long.");
+                Assert.True(text.Get($"contract.{contract.Id}").Length * UiCharacterWidth * CampaignScene.TouchRowTextScale <= CampaignScene.TouchRowWidth - 2f * 24f - 70f, $"{language.Code}: the narrow row of {contract.Id} is too long.");
             }
         }
     }
@@ -207,6 +208,7 @@ public class LocalizationTests
             }
 
             Fits("hud.wanted", MissionHud.OutfitWidth, MissionHud.SmallScale, 20);
+            Fits("hud.noise.touch", TouchLayout.Noise.Width - 8f, MissionHud.TouchNoiseScale);
             Fits("hud.alarm", MissionHud.MeterWidth, MissionHud.SmallScale);
             foreach (var outfit in Enum.GetValues<Outfit>())
             {
@@ -254,8 +256,10 @@ public class JsonFileStoreTests : IDisposable
 
     private string FilePath(string name) => Path.Combine(_directory, name);
 
+    private FileSaves Storage() => new(new SaveFolder(_directory, IsTemporary: false));
+
     private JsonFileStore<GameSettings> SettingsStore() =>
-        new(FilePath("settings.json"), settings => settings.Sanitize(LanguageCatalog.Codes));
+        new(Storage(), "settings.json", settings => settings.Sanitize(LanguageCatalog.Codes));
 
     public void Dispose()
     {
@@ -331,7 +335,7 @@ public class JsonFileStoreTests : IDisposable
     [Fact]
     public void Campaign_round_trips()
     {
-        var store = new JsonFileStore<CampaignProgress>(FilePath("campaign.json"), progress => progress.Sanitize());
+        var store = new JsonFileStore<CampaignProgress>(Storage(), "campaign.json", progress => progress.Sanitize());
         var campaign = new CampaignProgress();
         campaign.Record(ContractId.Startup, new MissionResult(EndCause.Completed, 60f, 80f, 1, 2, 2, "Ana"));
         campaign.SeenBriefings.Add(ContractId.Startup);
@@ -394,7 +398,7 @@ public class SaveFolderTests : IDisposable
     public void Without_any_place_saves_are_temporary_but_still_work()
     {
         var folder = SaveFolder.Choose(new[] { () => string.Empty }, Place("temporary"));
-        var store = new JsonFileStore<GameSettings>(folder.PathOf("settings.json"));
+        var store = new JsonFileStore<GameSettings>(new FileSaves(folder), "settings.json");
 
         store.Save(new GameSettings { MusicVolume = 10 });
 

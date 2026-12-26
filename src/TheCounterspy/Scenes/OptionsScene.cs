@@ -35,7 +35,7 @@ public sealed class OptionsScene : Scene
             Services.SetVisualEffects,
             OnOffText);
 
-        _menu = new Menu { Top = 140f, Width = 960f, RowHeight = 48f, TextScale = 0.85f, OnBack = GoBack }
+        _menu = new Menu { Top = 140f, Width = services.Input.UsingTouch ? TouchLayout.MenuRoom : 960f, RowHeight = 48f, TextScale = 0.85f, OnBack = GoBack }
             .Add(new ChoiceItem<Language>(
                 () => Text.Get("options.language"),
                 LanguageCatalog.All,
@@ -53,14 +53,19 @@ public sealed class OptionsScene : Scene
             .Add(new SliderItem(
                 () => Text.Get("options.sfxVolume"),
                 () => settings.SfxVolume,
-                value => Services.SetVolumes(settings.MasterVolume, settings.MusicVolume, value)))
-            .Add(new ChoiceItem<bool>(
+                value => Services.SetVolumes(settings.MasterVolume, settings.MusicVolume, value)));
+
+        if (services.Platform.HasWindow)
+        {
+            _menu.Add(new ChoiceItem<bool>(
                 () => Text.Get("options.display"),
                 OnOff,
                 () => settings.Fullscreen,
                 Services.SetFullscreen,
-                fullscreen => Text.Get(fullscreen ? "display.fullscreen" : "display.windowed")))
-            .Add(new ChoiceItem<ThemeId>(
+                fullscreen => Text.Get(fullscreen ? "display.fullscreen" : "display.windowed")));
+        }
+
+        _menu.Add(new ChoiceItem<ThemeId>(
                 () => Text.Get("options.theme"),
                 Enum.GetValues<ThemeId>(),
                 () => settings.Theme,
@@ -84,18 +89,23 @@ public sealed class OptionsScene : Scene
         ScreenDrawing.DrawTitle(renderer, Text.Get("options.title"), 40f);
         _menu.Draw(renderer);
 
-        // Both devices always work, so the controls are listed here instead of being an option.
+        // All devices always work, so the controls are listed here instead of being an option.
         if (_menu.Selected == _effectsItem)
         {
             ScreenDrawing.DrawFooter(renderer, Text.Get("options.visualEffects.help"), 590f);
         }
         else
         {
-            renderer.DrawWrapped(renderer.UiFont, Text.Get("controls.keyboard"), 640f, 555f, 1200f, renderer.Theme.TextDim, 0.6f);
-            renderer.DrawWrapped(renderer.UiFont, Text.Get("controls.gamepad"), 640f, 605f, 1200f, renderer.Theme.TextDim, 0.6f);
+            // With a finger, only its own controls: the others do not fit between the buttons.
+            var first = Input.UsingTouch ? "controls.touch" : "controls.keyboard";
+            renderer.DrawWrapped(renderer.UiFont, Text.Get(first), 640f, 555f, 1200f, renderer.Theme.TextDim, 0.6f);
+            if (!Input.UsingTouch)
+            {
+                renderer.DrawWrapped(renderer.UiFont, Text.Get("controls.gamepad"), 640f, 605f, 1200f, renderer.Theme.TextDim, 0.6f);
+            }
         }
 
-        ScreenDrawing.DrawFooter(renderer, Text.Get("menu.hint"));
+        ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));
     }
 
     /// <summary>"On" or "Off" in the current language.</summary>

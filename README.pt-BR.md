@@ -64,8 +64,16 @@ Gravações sem som, feitas com F3:
 
 ## Requisitos
 
-- [SDK do .NET 10](https://dotnet.microsoft.com/download)
-- Windows, Linux ou macOS (MonoGame DesktopGL)
+O jogo de desktop só precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download). As outras
+versões são opcionais:
+
+| Versão | Projeto | MonoGame | O que instalar além do .NET |
+|---|---|---|---|
+| Desktop (Windows, Linux, macOS) | `src/TheCounterspy` | DesktopGL 3.8.6.1 | Nada |
+| Navegador | `src/TheCounterspy.Web` | WebGL2 3.8.7-preview.1 (uma prévia) | Workload `wasm-tools` |
+| Android 9 ou mais novo | `src/TheCounterspy.Android` | Android 3.8.6.1 | Workload `android`, Android SDK e um JDK |
+
+Os comandos estão em [Gerar as versões de navegador e Android](docs/03-how-to/README.pt-BR.md#gerar-as-versões-de-navegador-e-android).
 
 ## Executar
 
@@ -79,18 +87,18 @@ O primeiro build restaura as ferramentas de conteúdo do MonoGame
 
 ## Como jogar
 
-| | Teclado | Controle |
-|---|---|---|
-| Andar | A/D ou setas para os lados | Analógico esquerdo ou direcional |
-| Correr | Shift | RB ou RT |
-| Escada (aperte), elevador (segure) | W/S ou setas para cima e para baixo | Analógico esquerdo ou direcional |
-| Vasculhar, esconder-se, trocar de roupa, luzes | E ou Espaço | A |
-| Fazer barulho | R | B |
-| Pausa | Esc ou P | Start |
-| Menus | Setas, Enter, Esc (ou o mouse) | Direcional, A, B |
-| Tela cheia | F11 ou Alt+Enter | — |
-| Captura de tela | F2 | — |
-| Gravar vídeo (precisa do ffmpeg) | F3 | — |
+| | Teclado | Controle | Toque |
+|---|---|---|---|
+| Andar | A/D ou setas para os lados | Analógico esquerdo ou direcional | Polegar esquerdo, em qualquer ponto da metade esquerda |
+| Correr | Shift | RB ou RT | Segure a metade direita |
+| Escada (aperte), elevador (segure) | W/S ou setas para cima e para baixo | Analógico esquerdo ou direcional | Polegar esquerdo para cima ou para baixo |
+| Vasculhar, esconder-se, trocar de roupa, luzes | E ou Espaço | A | Toque na metade direita |
+| Fazer barulho | R | B | Botão na barra |
+| Pausa | Esc ou P | Start | Botão no canto |
+| Menus | Setas, Enter, Esc (ou o mouse) | Direcional, A, B | Botões na tela, ou dois toques na linha |
+| Tela cheia | F11 ou Alt+Enter | — | — |
+| Captura de tela | F2 | — | — |
+| Gravar vídeo (precisa do ffmpeg) | F3 | — | — |
 
 1. **Vasculhe** as mesas com o sinal amarelo, longe dos olhares. Algumas guardam um papel.
 2. **Sinta a pressão:** depois de cada papel, os guardas andam mais rápido e enxergam mais longe.

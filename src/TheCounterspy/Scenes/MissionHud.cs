@@ -34,6 +34,9 @@ public static class MissionHud
     /// <summary>Widest the noise reminder may be.</summary>
     internal const float NoiseWidth = 175f;
 
+    /// <summary>Text size of the noise button of touch screens.</summary>
+    internal const float TouchNoiseScale = 0.46f;
+
     private const float OutfitLeft = 440f;
     private const float MeterLeft = 640f;
     private const float PapersLeft = 958f;
@@ -44,8 +47,8 @@ public static class MissionHud
     /// <param name="mission">The mission.</param>
     /// <param name="contract">What is being played.</param>
     /// <param name="time">Seconds, for blinking.</param>
-    /// <param name="noiseKey">Name of the button that makes a noise.</param>
-    public static void Draw(Renderer renderer, Localizer text, Mission mission, ContractId contract, float time, string noiseKey)
+    /// <param name="noiseKey">Name of the button that makes a noise, or null when it is on the screen.</param>
+    public static void Draw(Renderer renderer, Localizer text, Mission mission, ContractId contract, float time, string? noiseKey)
     {
         var theme = renderer.Theme;
         var font = renderer.UiFont;
@@ -62,12 +65,22 @@ public static class MissionHud
         DrawPapers(renderer, mission);
 
         // Dim while the agent waits to make another noise.
-        renderer.DrawText(font, text.Format("hud.noise", noiseKey), new Vector2(PapersLeft + 2f, 48f), mission.NoiseCooldownLeft > 0f ? theme.Line : theme.Text, TextAlign.Left, NoiseScale);
+        var noiseColor = mission.NoiseCooldownLeft > 0f ? theme.Line : theme.Text;
+        if (noiseKey is null)
+        {
+            renderer.DrawRectOutline(TouchLayout.Noise, noiseColor, 2);
+            renderer.DrawTextCentered(font, text.Get("hud.noise.touch"), TouchLayout.Noise.Center.ToVector2(), noiseColor, TouchNoiseScale);
+        }
+        else
+        {
+            renderer.DrawText(font, text.Format("hud.noise", noiseKey), new Vector2(PapersLeft + 2f, 48f), noiseColor, TextAlign.Left, NoiseScale);
+        }
 
         // Time: turns red once the par has passed, since the fast star is gone.
+        var right = noiseKey is null ? 1206f : 1262f;
         var overPar = mission.ElapsedSeconds > mission.Rules.ParSeconds;
-        renderer.DrawText(font, ScreenDrawing.Clock(mission.ElapsedSeconds), new Vector2(1262f, 10f), overPar ? theme.Bad : theme.Text, TextAlign.Right, 0.8f);
-        renderer.DrawText(font, text.Format("hud.par", ScreenDrawing.Clock(mission.Rules.ParSeconds)), new Vector2(1262f, 46f), theme.TextDim, TextAlign.Right, 0.46f);
+        renderer.DrawText(font, ScreenDrawing.Clock(mission.ElapsedSeconds), new Vector2(right, 10f), overPar ? theme.Bad : theme.Text, TextAlign.Right, 0.8f);
+        renderer.DrawText(font, text.Format("hud.par", ScreenDrawing.Clock(mission.Rules.ParSeconds)), new Vector2(right, 46f), theme.TextDim, TextAlign.Right, 0.46f);
     }
 
     /// <summary>What the player should be doing now.</summary>

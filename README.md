@@ -62,8 +62,16 @@ Silent recordings, made with F3:
 
 ## Requirements
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Windows, Linux or macOS (MonoGame DesktopGL)
+The desktop game only needs the [.NET 10 SDK](https://dotnet.microsoft.com/download). The other
+versions are optional:
+
+| Version | Project | MonoGame | Install besides .NET |
+|---|---|---|---|
+| Desktop (Windows, Linux, macOS) | `src/TheCounterspy` | DesktopGL 3.8.6.1 | Nothing |
+| Browser | `src/TheCounterspy.Web` | WebGL2 3.8.7-preview.1 (a preview) | `wasm-tools` workload |
+| Android 9 or newer | `src/TheCounterspy.Android` | Android 3.8.6.1 | `android` workload, Android SDK and a JDK |
+
+The commands are in [Build the browser and Android versions](docs/03-how-to/README.md#build-the-browser-and-android-versions).
 
 ## Run
 
@@ -77,18 +85,18 @@ builds the fonts.
 
 ## How to play
 
-| | Keyboard | Gamepad |
-|---|---|---|
-| Walk | A/D or left/right arrows | Left stick or D-pad |
-| Run | Shift | RB or RT |
-| Stairs (press), elevator (hold) | W/S or up/down arrows | Left stick or D-pad |
-| Search, hide, change clothes, lights | E or Space | A |
-| Make a noise | R | B |
-| Pause | Esc or P | Start |
-| Menus | Arrows, Enter, Esc (or the mouse) | D-pad, A, B |
-| Fullscreen | F11 or Alt+Enter | — |
-| Screenshot | F2 | — |
-| Record video (needs ffmpeg) | F3 | — |
+| | Keyboard | Gamepad | Touch |
+|---|---|---|---|
+| Walk | A/D or left/right arrows | Left stick or D-pad | Left thumb, anywhere on the left half |
+| Run | Shift | RB or RT | Hold the right half |
+| Stairs (press), elevator (hold) | W/S or up/down arrows | Left stick or D-pad | Left thumb up or down |
+| Search, hide, change clothes, lights | E or Space | A | Tap the right half |
+| Make a noise | R | B | Button on the bar |
+| Pause | Esc or P | Start | Button in the corner |
+| Menus | Arrows, Enter, Esc (or the mouse) | D-pad, A, B | Buttons on the screen, or two taps on the row |
+| Fullscreen | F11 or Alt+Enter | — | — |
+| Screenshot | F2 | — | — |
+| Record video (needs ffmpeg) | F3 | — | — |
 
 1. **Search** the desks with the yellow sign, out of sight. Some hold a paper.
 2. **Watch the pressure:** after each paper the guards walk faster and see farther.

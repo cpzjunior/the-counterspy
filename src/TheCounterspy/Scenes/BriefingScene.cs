@@ -111,6 +111,13 @@ public sealed class BriefingScene : Scene
         renderer.DrawWrapped(font, goal, 640f, PanelTop + PanelPadding + helpHeight, HelpWidth, theme.TextDim, GoalScale);
         DrawDisguises(renderer);
         _menu.Draw(renderer);
+        if (Input.UsingTouch)
+        {
+            // Two lines between the buttons, which are low on this screen.
+            renderer.DrawWrapped(font, Text.Get("controls.touch"), 640f, 668f, TouchLayout.MenuRoom - 20f, theme.TextDim, 0.5f);
+            return;
+        }
+
         ScreenDrawing.DrawFooter(renderer, Text.Get(Input.PrefersGamePad ? "controls.gamepad" : "controls.keyboard"), 668f, 0.52f);
     }
 
@@ -124,7 +131,8 @@ public sealed class BriefingScene : Scene
     /// <summary>The disguises of the building, each with the zones it opens.</summary>
     private void DrawDisguises(Renderer renderer)
     {
-        const float columnWidth = 290f;
+        // With a finger, the buttons of the menu stand at both ends.
+        var columnWidth = Input.UsingTouch ? MathF.Min(290f, TouchLayout.MenuRoom / Math.Max(1, _outfits.Length)) : 290f;
         var left = 640f - columnWidth * _outfits.Length / 2f;
         for (var i = 0; i < _outfits.Length; i++)
         {

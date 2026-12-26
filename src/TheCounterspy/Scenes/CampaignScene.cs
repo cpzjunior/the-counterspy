@@ -21,10 +21,18 @@ public sealed class CampaignScene : Scene
 
     /// <summary>Text size of a contract row.</summary>
     internal const float RowTextScale = 0.8f;
+
+    /// <summary>With a finger, the list and the panel leave both sides to the buttons.</summary>
+    internal const float TouchRowWidth = 440f;
+
+    /// <summary>Text size of a row of the narrow list.</summary>
+    internal const float TouchRowTextScale = 0.68f;
+
     private const float ConfirmSeconds = 3f;
 
     private readonly IScene _back;
     private readonly Menu _menu;
+    private readonly bool _isNarrow;
     private float _resetConfirm;
 
     /// <summary>Builds the contract list.</summary>
@@ -34,7 +42,16 @@ public sealed class CampaignScene : Scene
         : base(services)
     {
         _back = back;
-        _menu = new Menu { CenterX = 400f, Top = MenuTop, Width = RowWidth, RowHeight = RowHeight, TextScale = RowTextScale, OnBack = GoBack };
+        _isNarrow = services.Input.UsingTouch;
+        _menu = new Menu
+        {
+            CenterX = _isNarrow ? TouchLayout.RowsStart + TouchRowWidth / 2f : 400f,
+            Top = MenuTop,
+            Width = _isNarrow ? TouchRowWidth : RowWidth,
+            RowHeight = RowHeight,
+            TextScale = _isNarrow ? TouchRowTextScale : RowTextScale,
+            OnBack = GoBack,
+        };
 
         foreach (var contract in ContractCatalog.All)
         {
@@ -42,7 +59,7 @@ public sealed class CampaignScene : Scene
             _menu.Add(new ButtonItem(
                 () => ContractName(id),
                 () => Open(id),
-                () => ContractStatus(id),
+                () => _isNarrow ? " " : ContractStatus(id),
                 () => Services.Campaign.IsUnlocked(id)));
         }
 
@@ -94,18 +111,19 @@ public sealed class CampaignScene : Scene
             }
 
             var y = MenuTop + i * RowHeight + (RowHeight - 8f) / 2f;
-            ScreenDrawing.DrawStarRow(renderer, new Vector2(746f, y), Services.Campaign.RecordOf(contract.Id).Stars, MissionResult.MaxStars, 11f);
+            var left = _isNarrow ? TouchLayout.RowsStart + TouchRowWidth - 62f : 746f;
+            ScreenDrawing.DrawStarRow(renderer, new Vector2(left, y), Services.Campaign.RecordOf(contract.Id).Stars, MissionResult.MaxStars, _isNarrow ? 9f : 11f);
         }
 
         DrawPanel(renderer);
-        ScreenDrawing.DrawFooter(renderer, Text.Get("menu.hint"));
+        ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));
     }
 
     /// <summary>The right-hand panel: what the highlighted contract is about, and its records.</summary>
     private void DrawPanel(Renderer renderer)
     {
         var theme = renderer.Theme;
-        var panel = new Rectangle(830, 130, 420, 480);
+        var panel = _isNarrow ? new Rectangle(664, 130, 406, 480) : new Rectangle(830, 130, 420, 480);
         renderer.FillRect(panel, theme.Panel * 0.85f);
         renderer.DrawRectOutline(panel, theme.Line, 2);
 
